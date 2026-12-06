@@ -2,6 +2,8 @@ package me.desair.tus.server.core.validation;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.when;
@@ -177,6 +179,64 @@ public class ContentLengthValidatorTest {
     }
 
     // No Exception is thrown
+  }
+
+  @Test
+  public void validateOverflowContentLengthThrows() throws Exception {
+    UploadInfo info = new UploadInfo();
+    info.setOffset(5L);
+    info.setLength(10L);
+    when(uploadStorageService.getUploadInfo(nullable(String.class), nullable(String.class)))
+        .thenReturn(info);
+
+    servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, Long.MAX_VALUE);
+
+    InvalidContentLengthException ex =
+        assertThrows(
+            InvalidContentLengthException.class,
+            () -> validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void validateNegativeContentLengthThrows() {
+    servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, -1L);
+
+    InvalidContentLengthException ex =
+        assertThrows(
+            InvalidContentLengthException.class,
+            () -> validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void validateOffsetAlreadyExceedsLengthThrows() throws Exception {
+    UploadInfo info = new UploadInfo();
+    info.setOffset(15L);
+    info.setLength(10L);
+    when(uploadStorageService.getUploadInfo(nullable(String.class), nullable(String.class)))
+        .thenReturn(info);
+
+    servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, 0L);
+
+    InvalidContentLengthException ex =
+        assertThrows(
+            InvalidContentLengthException.class,
+            () -> validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void validateUploadWithoutDeclaredLengthPasses() throws Exception {
+    UploadInfo info = new UploadInfo();
+    info.setOffset(5L);
+    when(uploadStorageService.getUploadInfo(nullable(String.class), nullable(String.class)))
+        .thenReturn(info);
+
+    servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, 5L);
+
+    // KISS: verifying deferred-length upload passes cleanly without throwing
+    validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null);
   }
 
   @Test

@@ -133,13 +133,16 @@ public class RufhAppendValidator implements RequestValidator {
     // at declared length), deactivate/terminate the upload resource per §4.4.2 and reject
     // with 409 Conflict.
     if (uploadInfo.hasLength()) {
-      if (currentOffset >= uploadInfo.getLength()
-          || (contentLength > 0 && currentOffset + contentLength > uploadInfo.getLength())) {
+      long declaredLength = uploadInfo.getLength();
+      // Compare against remaining capacity (declaredLength - currentOffset) to prevent
+      // 64-bit signed integer overflow bypasses when Content-Length is near Long.MAX_VALUE.
+      if (currentOffset >= declaredLength
+          || (contentLength > 0 && contentLength > declaredLength - currentOffset)) {
         throw new UploadLengthExceededException(
             "Appended content length ("
                 + contentLength
                 + ") pushes total offset past declared upload length ("
-                + uploadInfo.getLength()
+                + declaredLength
                 + ")");
       }
     }
@@ -207,17 +210,20 @@ public class RufhAppendValidator implements RequestValidator {
                 + currentOffset
                 + ")");
       }
-      if (Boolean.TRUE.equals(uploadComplete)
-          && contentLength >= 0
-          && providedLength != currentOffset + contentLength) {
+      // Compare against remaining capacity (providedLength - currentOffset) to prevent
+      // 64-bit signed integer overflow bypasses when Content-Length is near Long.MAX_VALUE.
+      long remaining = providedLength - currentOffset;
+      if (Boolean.TRUE.equals(uploadComplete) && contentLength >= 0 && contentLength != remaining) {
         throw new InconsistentUploadLengthException(
             "Provided Upload-Length ("
                 + providedLength
                 + ") does not match final offset ("
-                + (currentOffset + contentLength)
+                + currentOffset
+                + " + "
+                + contentLength
                 + ")");
       }
-      if (contentLength > 0 && currentOffset + contentLength > providedLength) {
+      if (contentLength > 0 && contentLength > remaining) {
         throw new UploadLengthExceededException(
             "Appended content length ("
                 + contentLength
@@ -229,12 +235,20 @@ public class RufhAppendValidator implements RequestValidator {
 
     // Enforce global min/max size constraints once an append either declares Upload-Length or
     // finalizes a deferred upload via Upload-Complete: ?1 with known Content-Length
-    Long effectiveLength =
-        providedLength != null
-            ? providedLength
-            : (Boolean.TRUE.equals(uploadComplete) && contentLength >= 0
-                ? currentOffset + contentLength
-                : null);
+    Long effectiveLength;
+    if (providedLength != null) {
+      effectiveLength = providedLength;
+    } else if (Boolean.TRUE.equals(uploadComplete) && contentLength >= 0) {
+      // Guard against 64-bit signed integer overflow before computing
+      // currentOffset + contentLength.
+      if (contentLength > Long.MAX_VALUE - currentOffset) {
+        throw new MaxUploadLengthExceededException(
+            "The requested upload length exceeds the maximum allowed size");
+      }
+      effectiveLength = currentOffset + contentLength;
+    } else {
+      effectiveLength = null;
+    }
     if (effectiveLength == null) {
       return;
     }
