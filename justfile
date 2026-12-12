@@ -18,13 +18,15 @@ default:
 # ---------------------------------------------------------------------------
 
 # Build and install to ~/.m2: all (default, runs all tests) | skip-tests
+[arg('quiet', long='quiet', short='q', value='-q', help='Pass -q to Maven for quiet output')]
 [group('build')]
-build mode='all':
+build mode='all' quiet='':
     #!/usr/bin/env bash
     set -euo pipefail
+    mvn_q="{{ quiet }}"
     case "{{ mode }}" in
-        all)        {{ mvn }} clean install -q ;;
-        skip-tests) {{ mvn }} clean install -DskipTests -q ;;
+        all)        {{ mvn }} ${mvn_q} clean install ;;
+        skip-tests) {{ mvn }} ${mvn_q} clean install -DskipTests ;;
         *)
             echo "Unknown build mode '{{ mode }}'. Expected: all or skip-tests." >&2
             exit 1
@@ -32,9 +34,10 @@ build mode='all':
     esac
 
 # Clean Maven build output (target/)
+[arg('quiet', long='quiet', short='q', value='-q', help='Pass -q to Maven for quiet output')]
 [group('build')]
-clean:
-    {{ mvn }} clean -q
+clean quiet='':
+    {{ mvn }} {{ quiet }} clean
 
 # Install pre-commit Git hooks (Google Java Format, Lychee, whitespace checks)
 [group('build')]
@@ -46,28 +49,30 @@ hooks:
 # ---------------------------------------------------------------------------
 
 # Run tests: all (default) | unit [pattern] | it [pattern]
+[arg('quiet', long='quiet', short='q', value='-q', help='Pass -q to Maven for quiet output')]
 [group('test')]
-test suite='all' pattern='':
+test suite='all' pattern='' quiet='':
     #!/usr/bin/env bash
     set -euo pipefail
+    mvn_q="{{ quiet }}"
     case "{{ suite }}" in
         all)
-            {{ mvn }} clean verify -q
+            {{ mvn }} ${mvn_q} clean verify
             ;;
         unit)
             if [ -n "{{ pattern }}" ]; then
-                {{ mvn }} test -Dtest="{{ pattern }}" -q
+                {{ mvn }} ${mvn_q} test -Dtest="{{ pattern }}"
             else
-                {{ mvn }} test -q
+                {{ mvn }} ${mvn_q} test
             fi
             ;;
         it)
             # Skip Surefire via -Dtest=none while keeping Failsafe strict and preserving the
             # pre-integration-test lifecycle phase that sets JaCoCo's failsafeArgLine.
             if [ -n "{{ pattern }}" ]; then
-                {{ mvn }} verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test="{{ pattern }}" -q
+                {{ mvn }} ${mvn_q} verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test="{{ pattern }}"
             else
-                {{ mvn }} verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -q
+                {{ mvn }} ${mvn_q} verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false
             fi
             ;;
         *)
@@ -110,13 +115,15 @@ coverage mode='check' *args:
 # ---------------------------------------------------------------------------
 
 # Java code style (Google Java Format): apply (default) | check
+[arg('quiet', long='quiet', short='q', value='-q', help='Pass -q to Maven for quiet output')]
 [group('quality')]
-fmt mode='apply':
+fmt mode='apply' quiet='':
     #!/usr/bin/env bash
     set -euo pipefail
+    mvn_q="{{ quiet }}"
     case "{{ mode }}" in
-        apply) {{ mvn }} -P codestyle com.spotify.fmt:fmt-maven-plugin:format -q ;;
-        check) {{ mvn }} -P codestyle com.spotify.fmt:fmt-maven-plugin:check -q ;;
+        apply) {{ mvn }} ${mvn_q} -P codestyle com.spotify.fmt:fmt-maven-plugin:format ;;
+        check) {{ mvn }} ${mvn_q} -P codestyle com.spotify.fmt:fmt-maven-plugin:check ;;
         *)
             echo "Unknown fmt mode '{{ mode }}'. Expected: apply or check." >&2
             exit 1
@@ -124,14 +131,16 @@ fmt mode='apply':
     esac
 
 # Docs & API checks: links (offline) | links-all (external) | javadoc
+[arg('quiet', long='quiet', short='q', value='-q', help='Pass -q to Maven for quiet output')]
 [group('quality')]
-docs action='links':
+docs action='links' quiet='':
     #!/usr/bin/env bash
     set -euo pipefail
+    mvn_q="{{ quiet }}"
     case "{{ action }}" in
         links)     lychee --config lychee.toml --offline README.md CONTRIBUTING.md CHANGELOG.md 'docs/**/*.md' ;;
         links-all) lychee --config lychee.toml README.md CONTRIBUTING.md CHANGELOG.md 'docs/**/*.md' ;;
-        javadoc)   {{ mvn }} javadoc:javadoc -q ;;
+        javadoc)   {{ mvn }} ${mvn_q} javadoc:javadoc ;;
         *)
             echo "Unknown docs action '{{ action }}'. Expected: links, links-all, or javadoc." >&2
             exit 1
@@ -139,8 +148,9 @@ docs action='links':
     esac
 
 # Full pre-PR verification gate: fmt check + build (all tests) + 90% per-file coverage
+[arg('quiet', long='quiet', short='q', value='-q', help='Pass -q to Maven for quiet output')]
 [group('quality')]
-check: (fmt 'check') build (coverage 'check')
+check quiet='': (fmt 'check' quiet) (build 'all' quiet) (coverage 'check')
 
 # ---------------------------------------------------------------------------
 # Protocol Conformity Testing
@@ -165,17 +175,19 @@ conformity suite='all' backend='all' base_url='http://localhost:8080':
     esac
 
 # Build SNAPSHOT (skip tests), package, and launch sibling Spring Boot demo server for conformity testing
+[arg('quiet', long='quiet', short='q', value='-q', help='Pass -q to Maven for quiet output')]
 [group('conformity')]
-demo max_size='1024' demo_dir='../tus-java-server-spring-demo': (build 'skip-tests')
+demo max_size='1024' demo_dir='../tus-java-server-spring-demo' quiet='': (build 'skip-tests' quiet)
     #!/usr/bin/env bash
     set -euo pipefail
+    mvn_q="{{ quiet }}"
     if [ ! -d "{{ demo_dir }}" ]; then
         echo "Demo repository not found at '{{ demo_dir }}'." >&2
         echo "Clone https://github.com/tomdesair/tus-java-server-spring-demo or pass demo_dir=<path>." >&2
         exit 1
     fi
     cd "{{ demo_dir }}"
-    {{ mvn }} clean package -DskipTests -q
+    {{ mvn }} ${mvn_q} clean package -DskipTests
     jar_file=$(find spring-boot-rest/target -maxdepth 1 -name 'spring-boot-rest-*.jar' ! -name '*.original' | head -n 1)
     if [ -z "${jar_file}" ]; then
         echo "Could not locate packaged spring-boot-rest JAR in {{ demo_dir }}/spring-boot-rest/target." >&2
@@ -211,7 +223,7 @@ _run-conformity script backend base_url:
 # Release & Spec Maintenance
 # ---------------------------------------------------------------------------
 
-# Release tasks: validate [*args] | create [*args] | clean
+# Release tasks: validate [*args] | create [*args] | clean [-q|--quiet]
 [group('release')]
 [positional-arguments]
 release action *args:
@@ -222,7 +234,16 @@ release action *args:
     case "${action}" in
         validate) {{ python }} scripts/release.py validate ${@+"$@"} ;;
         create)   {{ python }} scripts/release.py release ${@+"$@"} ;;
-        clean)    {{ mvn }} release:clean -q ;;
+        clean)
+            mvn_q=""
+            if [ "${1:-}" = "-q" ] || [ "${1:-}" = "--quiet" ]; then
+                mvn_q="-q"
+            elif [ $# -gt 0 ]; then
+                echo "Unknown option '$1' for 'release clean'. Expected: -q or --quiet." >&2
+                exit 1
+            fi
+            {{ mvn }} ${mvn_q} release:clean
+            ;;
         *)
             echo "Unknown release action '${action}'. Expected: validate, create, or clean." >&2
             exit 1

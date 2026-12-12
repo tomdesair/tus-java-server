@@ -39,6 +39,8 @@ just cov diff         # Check coverage of modified lines against master
 just check            # Full pre-PR gate: fmt check + build + coverage check
 ```
 
+Maven-based `just` recipes display normal Maven build and test output by default; pass `-q` / `--quiet` after the command name (e.g., `just build -q`) for quiet output.
+
 The sections below document the underlying `mvn` and `python3` commands if you prefer running them directly.
 
 ## Code Style
