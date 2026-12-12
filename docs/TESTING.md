@@ -22,6 +22,8 @@ The repository follows a three-tiered testing hierarchy (see [Architecture Guide
    python3 scripts/rufh_conformity_test.py --url http://localhost:8080/test/api/upload
    ```
 
+> **Shortcut (`just`)**: If you have [just](https://github.com/casey/just) installed, [`justfile`](../justfile) provides `just test` (all), `just test unit [pattern]`, `just test it [pattern]`, `just cov`, and `just cov diff`.
+
 ---
 
 ## 2. Manual Testing & Contention Verification
