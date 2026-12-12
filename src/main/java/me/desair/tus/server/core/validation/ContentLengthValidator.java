@@ -26,23 +26,31 @@ public class ContentLengthValidator implements RequestValidator {
       throws TusException, IOException {
 
     Long contentLength = Utils.getLongHeader(request, HttpHeader.CONTENT_LENGTH);
+    if (contentLength != null && contentLength < 0) {
+      throw new InvalidContentLengthException(
+          "The " + HttpHeader.CONTENT_LENGTH + " value " + contentLength + " must not be negative");
+    }
 
     UploadInfo uploadInfo = uploadStorageService.getUploadInfo(request.getRequestURI(), ownerKey);
 
-    if (contentLength != null
-        && uploadInfo != null
-        && uploadInfo.hasLength()
-        && (uploadInfo.getOffset() + contentLength > uploadInfo.getLength())) {
+    if (contentLength != null && uploadInfo != null && uploadInfo.hasLength()) {
+      long currentOffset = uploadInfo.getOffset();
+      long declaredLength = uploadInfo.getLength();
+      // Compare against remaining capacity (declaredLength - currentOffset) instead of computing
+      // currentOffset + contentLength, preventing 64-bit signed integer overflow bypasses when
+      // Content-Length is near Long.MAX_VALUE.
+      if (currentOffset > declaredLength || contentLength > declaredLength - currentOffset) {
 
-      throw new InvalidContentLengthException(
-          "The "
-              + HttpHeader.CONTENT_LENGTH
-              + " value "
-              + contentLength
-              + " in combination with the current offset "
-              + uploadInfo.getOffset()
-              + " exceeds the declared upload length "
-              + uploadInfo.getLength());
+        throw new InvalidContentLengthException(
+            "The "
+                + HttpHeader.CONTENT_LENGTH
+                + " value "
+                + contentLength
+                + " in combination with the current offset "
+                + currentOffset
+                + " exceeds the declared upload length "
+                + declaredLength);
+      }
     }
   }
 

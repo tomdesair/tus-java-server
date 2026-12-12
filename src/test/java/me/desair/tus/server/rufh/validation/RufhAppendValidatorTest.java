@@ -1,6 +1,7 @@
 package me.desair.tus.server.rufh.validation;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -486,5 +487,109 @@ public class RufhAppendValidatorTest {
     when(storageService.getMinSize()).thenReturn(50L);
 
     validator.validate(HttpMethod.PATCH, completeReq, storageService, "owner");
+  }
+
+  @Test
+  public void testValidateOverflowContentLengthWithDeclaredLengthThrows() throws Exception {
+    MockHttpServletRequest overflowReq =
+        new MockHttpServletRequest() {
+          @Override
+          public long getContentLengthLong() {
+            return Long.MAX_VALUE;
+          }
+        };
+    overflowReq.setRequestURI("/files/exists");
+    overflowReq.addHeader(HttpHeader.CONTENT_TYPE, HttpHeader.CONTENT_TYPE_PARTIAL_UPLOAD);
+    overflowReq.addHeader(HttpHeader.UPLOAD_OFFSET, "1000");
+    overflowReq.addHeader(HttpHeader.UPLOAD_COMPLETE, "?0");
+
+    UploadInfo info = new UploadInfo();
+    info.setLength(5000L);
+    info.setOffset(1000L);
+    when(storageService.getUploadInfo("/files/exists", "owner")).thenReturn(info);
+
+    UploadLengthExceededException ex =
+        assertThrows(
+            UploadLengthExceededException.class,
+            () -> validator.validate(HttpMethod.PATCH, overflowReq, storageService, "owner"));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void testValidateOverflowContentLengthWithProvidedLengthThrows() throws Exception {
+    MockHttpServletRequest overflowReq =
+        new MockHttpServletRequest() {
+          @Override
+          public long getContentLengthLong() {
+            return Long.MAX_VALUE;
+          }
+        };
+    overflowReq.setRequestURI("/files/deferred");
+    overflowReq.addHeader(HttpHeader.CONTENT_TYPE, HttpHeader.CONTENT_TYPE_PARTIAL_UPLOAD);
+    overflowReq.addHeader(HttpHeader.UPLOAD_OFFSET, "1000");
+    overflowReq.addHeader(HttpHeader.UPLOAD_COMPLETE, "?0");
+    overflowReq.addHeader(HttpHeader.UPLOAD_LENGTH, "5000");
+
+    UploadInfo info = new UploadInfo();
+    info.setOffset(1000L);
+    when(storageService.getUploadInfo("/files/deferred", "owner")).thenReturn(info);
+
+    UploadLengthExceededException ex =
+        assertThrows(
+            UploadLengthExceededException.class,
+            () -> validator.validate(HttpMethod.PATCH, overflowReq, storageService, "owner"));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void testValidateOverflowContentLengthWithUploadCompleteThrows() throws Exception {
+    MockHttpServletRequest overflowReq =
+        new MockHttpServletRequest() {
+          @Override
+          public long getContentLengthLong() {
+            return Long.MAX_VALUE;
+          }
+        };
+    overflowReq.setRequestURI("/files/deferred");
+    overflowReq.addHeader(HttpHeader.CONTENT_TYPE, HttpHeader.CONTENT_TYPE_PARTIAL_UPLOAD);
+    overflowReq.addHeader(HttpHeader.UPLOAD_OFFSET, "1000");
+    overflowReq.addHeader(HttpHeader.UPLOAD_COMPLETE, "?1");
+
+    UploadInfo info = new UploadInfo();
+    info.setOffset(1000L);
+    when(storageService.getUploadInfo("/files/deferred", "owner")).thenReturn(info);
+
+    MaxUploadLengthExceededException ex =
+        assertThrows(
+            MaxUploadLengthExceededException.class,
+            () -> validator.validate(HttpMethod.PATCH, overflowReq, storageService, "owner"));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void testValidateOverflowContentLengthWithUploadCompleteAndProvidedLengthThrows()
+      throws Exception {
+    MockHttpServletRequest overflowReq =
+        new MockHttpServletRequest() {
+          @Override
+          public long getContentLengthLong() {
+            return Long.MAX_VALUE;
+          }
+        };
+    overflowReq.setRequestURI("/files/deferred");
+    overflowReq.addHeader(HttpHeader.CONTENT_TYPE, HttpHeader.CONTENT_TYPE_PARTIAL_UPLOAD);
+    overflowReq.addHeader(HttpHeader.UPLOAD_OFFSET, "1000");
+    overflowReq.addHeader(HttpHeader.UPLOAD_COMPLETE, "?1");
+    overflowReq.addHeader(HttpHeader.UPLOAD_LENGTH, "5000");
+
+    UploadInfo info = new UploadInfo();
+    info.setOffset(1000L);
+    when(storageService.getUploadInfo("/files/deferred", "owner")).thenReturn(info);
+
+    InconsistentUploadLengthException ex =
+        assertThrows(
+            InconsistentUploadLengthException.class,
+            () -> validator.validate(HttpMethod.PATCH, overflowReq, storageService, "owner"));
+    assertNotNull(ex.getMessage());
   }
 }
