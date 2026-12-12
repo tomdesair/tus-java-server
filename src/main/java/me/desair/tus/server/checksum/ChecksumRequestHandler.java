@@ -1,6 +1,7 @@
 package me.desair.tus.server.checksum;
 
 import java.io.IOException;
+import java.util.Objects;
 import me.desair.tus.server.HttpHeader;
 import me.desair.tus.server.HttpMethod;
 import me.desair.tus.server.checksum.validation.ChecksumAlgorithmValidator;
@@ -67,7 +68,14 @@ public class ChecksumRequestHandler extends AbstractRequestHandler {
           UploadInfo uploadInfo =
               uploadStorageService.getUploadInfo(
                   Utils.getUploadUri(servletRequest, servletResponse), ownerKey);
-          if (uploadInfo != null && !uploadInfo.isUploadInProgress()) {
+          // Security (CWE-345): Tus 1.0.0 Upload-Checksum verifies only the current request's
+          // chunk bytes. Only persist it as the whole-file checksum (which drives cross-upload
+          // deduplication) when this single request transferred the complete upload from offset 0;
+          // otherwise a crafted final chunk can poison the deduplication index or corrupt
+          // multi-chunk uploads.
+          if (uploadInfo != null
+              && !uploadInfo.isUploadInProgress()
+              && Objects.equals(uploadInfo.getOffset(), servletRequest.getBytesRead())) {
             uploadInfo.setChecksum(expectedValue);
             uploadInfo.setChecksumAlgorithm(checksumAlgorithm);
             uploadStorageService.update(uploadInfo);

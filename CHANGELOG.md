@@ -47,6 +47,7 @@ See [docs/UPGRADING.md](docs/UPGRADING.md) for details and code examples.
 - **`UploadStorageService.cleanupExpiredUploads(UploadLockingService)`**: deprecated in favor of the zero-argument `cleanupExpiredUploads()`.
 
 ### Security
+- **Checksum deduplication integrity**: prevent partial chunk `Upload-Checksum` digests on multi-chunk uploads from being persisted as whole-file checksums or poisoning cross-upload deduplication, and verify byte-length equality before linking duplicate uploads.
 - **UploadInfo filename sanitization**: sanitize `UploadInfo.getFileName()` to prevent directory traversal and null-byte injection, stripping directory paths and traversal sequences with safe fallback to the upload ID.
 - **Content-Length overflow protection**: prevent 64-bit signed integer overflow and negative `Content-Length` bypasses in `ContentLengthValidator` and `RufhAppendValidator` when validating upload length bounds.
 - **Download extension**: sanitize filenames in `Content-Disposition` to prevent client directory traversal and add `X-Content-Type-Options: nosniff`.
