@@ -6,6 +6,8 @@ This guide describes how to execute the automated conformity test suites for bot
 
 Both conformity test suites perform end-to-end, socket-level protocol verification against a running server, ensuring strict adherence to HTTP status codes, structured response headers, error semantics, concurrency guarantees, and storage engine consistency.
 
+> **Shortcut (`just`)**: If you have [just](https://github.com/casey/just) installed, [`justfile`](../justfile) wraps the steps below into `just demo` (builds the local SNAPSHOT and starts the sibling Spring Boot demo server), `just conformity` (runs both Tus v1.0.0 and RUFH across Disk, S3, and Azure), `just conformity tus [backend]`, and `just conformity rufh [backend]` (`all`, `disk`, `s3`, or `azure`).
+
 ---
 
 ## 1. Build and Install the Server Library

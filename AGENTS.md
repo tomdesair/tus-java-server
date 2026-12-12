@@ -87,6 +87,7 @@ When running builds, tests, or coverage checks via Maven:
 - Always run Maven build commands unsandboxed (e.g., setting `BypassSandbox: true` when calling `run_command`) to allow access to local Maven repository (`~/.m2`) and dependency resolution.
 - Use quiet/suppressed flags to minimize token usage from verbose logs:
   - `-q` / `--quiet`: Suppresses standard Maven INFO log noise.
+  - When invoking `just` recipes that run Maven (`build`, `test`, `fmt`, `check`, `clean`, `docs javadoc`, `demo`, `release clean`), agents MUST pass `-q` / `--quiet` **after the recipe name** (e.g., `just build -q`, `just test unit RufhProtocolCreationTest -q`, `just fmt -q`), because `just` runs Maven with normal verbose output by default for human developers.
   - `-Dtest=TestClass` / `-Dtest=TestClass#testMethod`: Run only the specific test or method relevant to your changes while iterating.
   - `-Dstyle.color=never`: Suppresses ANSI color codes.
 - Example:

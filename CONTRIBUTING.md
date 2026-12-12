@@ -21,6 +21,28 @@ Before proposing design changes or implementing new features, please read the **
 
 Any new feature, bugfix, or improvement should be developed in a separate branch that starts with either `feature/` or `bugfix/` and has a meaningful, concise name (e.g., `feature/lock-contention-resolution` or `bugfix/fix-upload-timeout`).
 
+## Quick Commands (`just`)
+
+If you have [just](https://github.com/casey/just) installed, the repository's [`justfile`](justfile) wraps the common Maven and Python workflows into short commands:
+
+```bash
+just                  # List all available commands
+just build            # Compile, run all unit & integration tests, and install to ~/.m2
+just build skip-tests # Compile and install without running tests
+just fmt              # Auto-format Java sources (Google Java Style)
+just fmt check        # Check Java formatting without modifying files
+just test             # Run all unit and integration tests (mvn clean verify)
+just test unit        # Run fast offline unit tests (*Test.java)
+just test it          # Run Testcontainers integration tests (IT*) only
+just cov              # Check consolidated UT + IT JaCoCo coverage (90% per-file limit)
+just cov diff         # Check coverage of modified lines against master
+just check            # Full pre-PR gate: fmt check + build + coverage check
+```
+
+Maven-based `just` recipes display normal Maven build and test output by default; pass `-q` / `--quiet` after the command name (e.g., `just build -q`) for quiet output.
+
+The sections below document the underlying `mvn` and `python3` commands if you prefer running them directly.
+
 ## Code Style
 
 All pull requests should have the correct formatting according to [Google Java Style](https://github.com/google/google-java-format) code formatting. To verify if the code style is correct run:

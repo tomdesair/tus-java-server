@@ -39,9 +39,55 @@ To perform a release, ensure you have the following installed and configured loc
 
 ---
 
-## Automated Release (Recommended)
+## Releasing with `just` (Recommended)
 
-You can automate the release process using the Python script at `scripts/release.py`. The release runs in two stages:
+If you have [just](https://github.com/casey/just) installed, [`justfile`](../justfile) wraps the full pre-release verification, conformity, release validation, publishing, and cleanup steps.
+
+Before starting, make sure you are on an up-to-date `master` branch (`git pull`) and have added the release section (e.g., `## [2.0.0]`) to [`CHANGELOG.md`](../CHANGELOG.md).
+
+1. **Run pre-release quality, link, and Javadoc checks**:
+   ```bash
+   just check          # fmt check + mvn clean install (all UT & IT) + 90% per-file coverage
+   just docs links     # offline Markdown link & anchor check (or `just docs links-all`)
+   just docs javadoc   # verify Javadocs compile cleanly before GPG signing / staging
+   ```
+
+2. **(Optional) Run protocol conformity suites against the Spring Boot demo server**:
+   ```bash
+   # Terminal 1: builds SNAPSHOT and starts ../tus-java-server-spring-demo
+   just demo
+
+   # Terminal 2: runs Tus v1.0.0 + RUFH suites across Disk, S3, and Azure
+   just conformity
+   ```
+
+3. **Validate the release (dry-run & SNAPSHOT deployment)**:
+   ```bash
+   just release validate
+   ```
+   This compiles the project, runs all tests, deploys the current `SNAPSHOT` with GPG signatures/sources/Javadocs, and runs a dry-run `mvn release:prepare`. Inspect the generated `pom.xml.tag` and `release.properties` files to verify the version changes look right.
+   *(Note: if `scripts/release.py` updated the dependency version in [`README.md`](../README.md), commit that change before step 4 so the Git working tree is clean.)*
+
+4. **Create and publish the release**:
+   ```bash
+   just release create
+   ```
+   This bumps the version in `pom.xml`, creates and pushes the Git tag, builds and deploys the signed release artifacts to Maven Central staging, and creates the GitHub Release with `.jar`, `-sources.jar`, `-javadoc.jar`, and `.pom` attached. You can pass flags such as `-y`, `--release-version`, `--tag`, or `--next-dev-version` directly after `create`.
+
+5. **Clean up local release files**:
+   ```bash
+   just release clean
+   ```
+   Removes all temporary Maven release files (`release.properties`, `pom.xml.tag`, `pom.xml.releaseBackup`, `pom.xml.next`, etc.) from your local working directory.
+
+6. **Verify and publish on Sonatype Central Portal**:
+   Complete the final manual check and click **Publish** at [https://central.sonatype.com/publishing/deployments](https://central.sonatype.com/publishing/deployments) (see [Verify and Release on Sonatype Central Portal](#6-verify-and-release-on-sonatype-central-portal) below).
+
+---
+
+## Automated Release (Python Script)
+
+You can also invoke the underlying Python script directly at `scripts/release.py`. The release runs in two stages:
 
 1. **Validation Run (Dry-Run & SNAPSHOT deployment)**:
    ```bash
