@@ -8,6 +8,7 @@ import java.util.Objects;
 import me.desair.tus.server.exception.UploadNotFoundException;
 import me.desair.tus.server.upload.UploadInfo;
 import me.desair.tus.server.upload.UploadStorageService;
+import me.desair.tus.server.upload.UploadType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -64,6 +65,12 @@ public abstract class AbstractConcatenationService
         throw new UploadNotFoundException(
             "Upload with URI " + childUri + " has a mismatching owner key");
       }
+      // Security (CWE-400): Reject nested concatenated parts during merge/streaming as
+      // defense-in-depth against amplification trees.
+      if (UploadType.CONCATENATED.equals(childInfo.getUploadType())) {
+        throw new UploadNotFoundException(
+            "Upload with URI " + childUri + " is a concatenated upload and cannot be merged");
+      }
       output.add(childInfo);
     }
     return output;
@@ -80,12 +87,21 @@ public abstract class AbstractConcatenationService
     if (partialUploads == null || partialUploads.isEmpty()) {
       return null;
     }
+    long maxUploadSize = uploadStorageService.getMaxUploadSize();
     long totalLength = 0L;
     for (UploadInfo childInfo : partialUploads) {
       if (childInfo == null || childInfo.getLength() == null) {
         return null;
       }
-      totalLength += childInfo.getLength();
+      long childLength = childInfo.getLength();
+      // Security (CWE-190/CWE-770): Refuse merge on 64-bit overflow or if deferred-length
+      // partial uploads collectively grow beyond maxUploadSize after final creation.
+      if (childLength > Long.MAX_VALUE - totalLength
+          || (maxUploadSize > 0 && childLength > maxUploadSize - totalLength)) {
+        log.warn("Concatenated upload length exceeds limit or overflows; refusing merge");
+        return null;
+      }
+      totalLength += childLength;
     }
     return totalLength;
   }

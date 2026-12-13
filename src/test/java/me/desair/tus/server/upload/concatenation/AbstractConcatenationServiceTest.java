@@ -18,6 +18,7 @@ import me.desair.tus.server.exception.UploadNotFoundException;
 import me.desair.tus.server.upload.UploadId;
 import me.desair.tus.server.upload.UploadInfo;
 import me.desair.tus.server.upload.UploadStorageService;
+import me.desair.tus.server.upload.UploadType;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -113,6 +114,23 @@ public class AbstractConcatenationServiceTest {
     concatService.getPartialUploads(parent);
   }
 
+  @Test(expected = UploadNotFoundException.class)
+  public void testGetPartialUploadsRejectsNestedConcatenatedUpload() throws Exception {
+    UploadInfo parent = new UploadInfo();
+    parent.setId(new UploadId("parent-1"));
+    parent.setOwnerKey("tenant-A");
+    parent.setConcatenationPartIds(Collections.singletonList("/files/nested-final"));
+
+    UploadInfo nestedFinal = new UploadInfo();
+    nestedFinal.setId(new UploadId("nested-final"));
+    nestedFinal.setOwnerKey("tenant-A");
+    nestedFinal.setUploadType(UploadType.CONCATENATED);
+
+    when(mockStorageService.getUploadInfo("/files/nested-final", "tenant-A"))
+        .thenReturn(nestedFinal);
+    concatService.getPartialUploads(parent);
+  }
+
   @Test
   public void testCalculateTotalLength() {
     assertNull(concatService.calculateTotalLength(null));
@@ -129,6 +147,40 @@ public class AbstractConcatenationServiceTest {
     // Unknown length in part returns null
     UploadInfo partWithoutLength = new UploadInfo();
     assertNull(concatService.calculateTotalLength(Arrays.asList(part1, partWithoutLength)));
+  }
+
+  @Test
+  public void testCalculateTotalLengthWithinMaxUploadSize() {
+    when(mockStorageService.getMaxUploadSize()).thenReturn(350L);
+    UploadInfo part1 = new UploadInfo();
+    part1.setLength(100L);
+    UploadInfo part2 = new UploadInfo();
+    part2.setLength(250L);
+
+    assertEquals(
+        Long.valueOf(350L), concatService.calculateTotalLength(Arrays.asList(part1, part2)));
+  }
+
+  @Test
+  public void testCalculateTotalLengthExceedsMaxUploadSizeReturnsNull() {
+    when(mockStorageService.getMaxUploadSize()).thenReturn(300L);
+    UploadInfo part1 = new UploadInfo();
+    part1.setLength(100L);
+    UploadInfo part2 = new UploadInfo();
+    part2.setLength(250L);
+
+    assertNull(concatService.calculateTotalLength(Arrays.asList(part1, part2)));
+  }
+
+  @Test
+  public void testCalculateTotalLengthOverflowReturnsNull() {
+    when(mockStorageService.getMaxUploadSize()).thenReturn(0L);
+    UploadInfo part1 = new UploadInfo();
+    part1.setLength(Long.MAX_VALUE - 5L);
+    UploadInfo part2 = new UploadInfo();
+    part2.setLength(10L);
+
+    assertNull(concatService.calculateTotalLength(Arrays.asList(part1, part2)));
   }
 
   @Test
