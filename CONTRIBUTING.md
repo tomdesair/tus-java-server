@@ -45,24 +45,56 @@ The sections below document the underlying `mvn` and `python3` commands if you p
 
 ## Code Style
 
-All pull requests should have the correct formatting according to [Google Java Style](https://github.com/google/google-java-format) code formatting. To verify if the code style is correct run:
+All pull requests must follow [Google Java Style 2.0](https://github.com/google/google-java-format) (`google-java-format` 2.0.0), enforced via [Spotless](https://github.com/diffplug/spotless). Running Spotless / `google-java-format` 2.0 locally requires **JDK 21+** at runtime (while library compilation targets Java 17). To verify if the code style is correct run:
 
 ```bash
-mvn -P codestyle com.spotify.fmt:fmt-maven-plugin:check
+mvn -P codestyle com.diffplug.spotless:spotless-maven-plugin:check
 ```
+*(or `just fmt check`)*
 
 To reformat your code run:
 
 ```bash
-mvn -P codestyle com.spotify.fmt:fmt-maven-plugin:format
+mvn -P codestyle com.diffplug.spotless:spotless-maven-plugin:apply
 ```
+*(or `just fmt`)*
 
-See the [Google Java Style Github page](https://github.com/google/google-java-format) on recommendations on how to configure this in your IDE. Or if you have Python 3, you can also use [pre-commit](https://pre-commit.com) to make your life easier:
+Or if you have Python 3, you can also use [pre-commit](https://pre-commit.com) to format and check links automatically before every commit:
 
 ```bash
 pip install pre-commit
 pre-commit install
 ```
+
+### IDE Setup (Google Java Style 2.0)
+
+#### VS Code
+1. Install the `google-java-format` `2.0.0` CLI locally:
+   - **macOS / Linux (Homebrew)**:
+     ```bash
+     brew install google-java-format   # or: brew upgrade google-java-format
+     google-java-format --version      # verify 2.0.0
+     ```
+   - **Other platforms / manual install**: Download the native binary or `google-java-format-2.0.0-all-deps.jar` from [google-java-format Releases](https://github.com/google/google-java-format/releases).
+2. Install the [`ilkka.google-java-format`](https://marketplace.visualstudio.com/items?itemName=ilkka.google-java-format) VS Code extension, which delegates directly to your local `google-java-format` binary so editor formatting matches Spotless and CI exactly.
+3. Add the following to your VS Code User `settings.json` (adjust `google-java-format.executable-path` to the output of `which google-java-format`, e.g., `/opt/homebrew/bin/google-java-format` on Apple Silicon macOS):
+   ```json
+   {
+     "[java]": {
+       "editor.defaultFormatter": "ilkka.google-java-format",
+       "editor.formatOnSave": true,
+       "editor.codeActionsOnSave": {
+         "source.organizeImports": "never"
+       }
+     },
+     "google-java-format.executable-path": "/opt/homebrew/bin/google-java-format",
+     "java.format.enabled": false
+   }
+   ```
+   Disabling `"java.format.enabled"` and setting `"source.organizeImports": "never"` prevents Red Hat's Eclipse JDT LS from fighting with `google-java-format` 2.0's layout engine and import ordering.
+
+#### IntelliJ IDEA
+Install or update the official [google-java-format plugin](https://plugins.jetbrains.com/plugin/8527-google-java-format) (`2.0.x`), enable it under **Settings → google-java-format Settings** (Google Java Style), and configure any required JVM `--add-exports` options documented on the plugin page if running on an older IDE runtime.
 
 ## Running Tests & Verifying Coverage
 
