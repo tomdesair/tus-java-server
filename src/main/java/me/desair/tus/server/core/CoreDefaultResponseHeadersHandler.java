@@ -28,10 +28,10 @@ public class CoreDefaultResponseHeadersHandler implements RequestHandler {
       UploadStorageService uploadStorageService,
       String ownerKey) {
 
-    // Always set Tus-Resumable header
+    // Always set Tus-Resumable header. Default Content-Length: 0 is intentionally deferred to
+    // CoreProtocol.postProcess so error responses are never polluted with a stale Content-Length: 0
+    // before sendError.
     servletResponse.setHeader(HttpHeader.TUS_RESUMABLE, TusFileUploadService.TUS_API_VERSION);
-    // By default, set the Content-Length to 0
-    servletResponse.setHeader(HttpHeader.CONTENT_LENGTH, "0");
 
     String requestVersion = servletRequest.getHeader(HttpHeader.TUS_RESUMABLE);
     if (requestVersion != null

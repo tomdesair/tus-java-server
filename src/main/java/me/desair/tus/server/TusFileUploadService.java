@@ -1140,6 +1140,19 @@ public class TusFileUploadService implements Closeable {
             version);
       }
     }
+
+    // Run postProcess only after all extensions have processed the request without error so
+    // default response headers (such as Content-Length: 0) are never applied to error responses.
+    for (TusExtension feature : enabledFeatures.values()) {
+      feature.postProcess(
+          method,
+          servletRequest,
+          servletResponse,
+          uploadStorageService,
+          uploadLockingService,
+          ownerKey,
+          version);
+    }
   }
 
   protected void validateRequest(

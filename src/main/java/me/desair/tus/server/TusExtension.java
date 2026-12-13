@@ -118,6 +118,35 @@ public interface TusExtension {
   }
 
   /**
+   * Finalize the response after all extensions have successfully processed the request.
+   *
+   * <p>This hook is only invoked when all {@link #process} executions succeed without throwing an
+   * exception, making it suitable for default response headers that must not be applied to error
+   * responses.
+   *
+   * @param method The HTTP method of this request
+   * @param servletRequest The HTTP request
+   * @param servletResponse The HTTP response
+   * @param uploadStorageService The current upload storage service
+   * @param uploadLockingService The upload locking service instance
+   * @param ownerKey Identifier of the owner of this upload
+   * @param version The protocol version of the request
+   * @throws IOException When unable to write response state
+   * @throws TusException When post-processing fails
+   */
+  default void postProcess(
+      HttpMethod method,
+      TusServletRequest servletRequest,
+      TusServletResponse servletResponse,
+      UploadStorageService uploadStorageService,
+      UploadLockingService uploadLockingService,
+      String ownerKey,
+      ProtocolVersion version)
+      throws IOException, TusException {
+    // Default no-op
+  }
+
+  /**
    * If a request is invalid, or when processing the request fails, it might be necessary to react
    * to this failure. This method allows extensions to react to validation or processing failures.
    *
