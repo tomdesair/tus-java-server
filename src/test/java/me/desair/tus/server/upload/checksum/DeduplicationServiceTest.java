@@ -947,6 +947,34 @@ public class DeduplicationServiceTest {
     assertEquals(newUploadId, result3.getDuplicatesUploadId());
   }
 
+  @Test
+  public void testDeduplicateSkipsWhenParentLengthMismatches() throws Exception {
+    UploadId parentId = new UploadId("parent-upload");
+    UploadInfo parentInfo = createUploadInfo(parentId, checksumKey);
+    parentInfo.setLength(100L);
+    parentInfo.setOffset(100L);
+    adapter.put(parentId, parentInfo, true);
+    index.tryRegisterParent(checksumKey, parentId);
+
+    UploadLock mockLock = mock(UploadLock.class);
+    when(lockingService.lockUpload(parentId)).thenReturn(mockLock);
+
+    UploadId childId = new UploadId("mismatched-child");
+    UploadInfo childInfo = createUploadInfo(childId, checksumKey);
+    childInfo.setLength(250L);
+    childInfo.setOffset(250L);
+    adapter.put(childId, childInfo, true);
+
+    UploadInfo result = deduplicationService.deduplicate(childInfo, checksumKey);
+
+    assertNull(result.getDuplicatesUploadId());
+    assertTrue(adapter.dataExists(childId));
+    assertTrue(adapter.dataExists(parentId));
+    assertEquals(parentId, index.findParent(checksumKey));
+    assertFalse(index.hasChildren(checksumKey));
+    verify(mockLock).close();
+  }
+
   private UploadInfo createUploadInfo(UploadId id, ChecksumKey key) {
     UploadInfo info = new UploadInfo();
     info.setId(id);

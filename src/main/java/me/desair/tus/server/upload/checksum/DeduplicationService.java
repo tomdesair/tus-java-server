@@ -304,6 +304,23 @@ public class DeduplicationService {
       return registerAsParent(uploadInfo, key);
     }
 
+    // Security (CWE-345): Defense-in-depth against weak-hash collisions (e.g. MD5/SHA-1) or
+    // poisoned index entries — never link a child upload to an active parent whose byte length
+    // differs; retain the upload as an independent standalone resource instead.
+    if (parentInfo != null && !Objects.equals(parentInfo.getLength(), uploadInfo.getLength())) {
+      log.warn(
+          "Skipping deduplication for upload {} (length={}) against parent {} (length={}):"
+              + " length mismatch",
+          uploadInfo.getId(),
+          uploadInfo.getLength(),
+          expectedParentId,
+          parentInfo.getLength());
+      uploadInfo.setChecksum(key.getHexChecksum());
+      uploadInfo.setChecksumAlgorithm(key.getAlgorithm());
+      updateUploadInfo(uploadInfo);
+      return uploadInfo;
+    }
+
     // Sync expiration if parent is active (not tombstoned)
     if (parentInfo != null) {
       syncParentExpiration(parentInfo, uploadInfo);
