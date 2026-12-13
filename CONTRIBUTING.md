@@ -96,6 +96,13 @@ pre-commit install
 #### IntelliJ IDEA
 Install or update the official [google-java-format plugin](https://plugins.jetbrains.com/plugin/8527-google-java-format) (`2.0.x`), enable it under **Settings → google-java-format Settings** (Google Java Style), and configure any required JVM `--add-exports` options documented on the plugin page if running on an older IDE runtime.
 
+#### Git Blame
+To ignore bulk reformatting commits when inspecting history locally, configure Git to use [`.git-blame-ignore-revs`](.git-blame-ignore-revs):
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
 ## Running Tests & Verifying Coverage
 
 ### 1. Fast Offline Unit Tests
