@@ -35,6 +35,9 @@ See [docs/UPGRADING.md](docs/UPGRADING.md) for details and code examples.
 - **Multi-backend upload deduplication**: extended `withUploadDeduplication(true)` to S3 and Azure Blob storage with automatic reference tracking and index cleanup. See [docs/DEDUPLICATION.md](docs/DEDUPLICATION.md).
 - **`NoOpUploadLockingService`**: zero-overhead `UploadLockingService` implementation for custom or single-threaded setups.
 
+### Changed
+- **Code style tooling**: migrated from `fmt-maven-plugin` (`google-java-format` `1.37.0`) to `spotless-maven-plugin` (`3.12.0`) with Google Java Style 2.0 (`google-java-format` `2.0.0`), removed legacy `checkstyle.xml`, added `.git-blame-ignore-revs`, and documented IDE setup in [CONTRIBUTING.md](CONTRIBUTING.md#code-style).
+
 ### Fixed
 - **Interrupted upload streams**: skip checksum verification and preserve declared `Upload-Length` when an in-flight stream is interrupted during lock contention resolution.
 - **Thread-local cache consistency**: evict cached `UploadInfo` entries on lock acquisition and after storage write errors so `ThreadLocalCachedStorageAndLockingService` never serves stale offsets or metadata.
