@@ -335,15 +335,13 @@ public class RufhAppendPatchRequestHandlerTest {
         .thenReturn(refreshed);
 
     when(storageService.append(any(UploadInfo.class), any()))
-        .thenAnswer(
-            invocation -> {
-              Object stream = invocation.getArgument(1);
-              if (stream instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) stream).interrupt();
-              }
-              throw new IOException(
-                  "Stream was interrupted by the upload locking service watchdog");
-            });
+        .thenAnswer(invocation -> {
+          Object stream = invocation.getArgument(1);
+          if (stream instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) stream).interrupt();
+          }
+          throw new IOException("Stream was interrupted by the upload locking service watchdog");
+        });
 
     handler.process(
         HttpMethod.PATCH,
@@ -412,14 +410,13 @@ public class RufhAppendPatchRequestHandlerTest {
         .thenReturn(refreshed);
 
     when(storageService.append(eq(initial), any(InputStream.class)))
-        .thenAnswer(
-            inv -> {
-              Object s = inv.getArgument(1);
-              if (s instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) s).interrupt();
-              }
-              throw new IOException("Stream interrupted by locking service contention");
-            });
+        .thenAnswer(inv -> {
+          Object s = inv.getArgument(1);
+          if (s instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) s).interrupt();
+          }
+          throw new IOException("Stream interrupted by locking service contention");
+        });
 
     handler.process(
         HttpMethod.PATCH,
@@ -458,14 +455,13 @@ public class RufhAppendPatchRequestHandlerTest {
         .thenReturn(refreshed);
 
     when(storageService.append(eq(initial), any(InputStream.class)))
-        .thenAnswer(
-            inv -> {
-              Object s = inv.getArgument(1);
-              if (s instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) s).interrupt();
-              }
-              throw new IOException("Stream interrupted by locking service contention");
-            });
+        .thenAnswer(inv -> {
+          Object s = inv.getArgument(1);
+          if (s instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) s).interrupt();
+          }
+          throw new IOException("Stream interrupted by locking service contention");
+        });
 
     handler.process(
         HttpMethod.PATCH,
@@ -591,14 +587,13 @@ public class RufhAppendPatchRequestHandlerTest {
         .thenReturn(initial)
         .thenReturn(refreshed);
     when(storageService.append(eq(initial), any(InputStream.class)))
-        .thenAnswer(
-            inv -> {
-              Object s = inv.getArgument(1);
-              if (s instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) s).interrupt();
-              }
-              throw new IOException("Interrupted by contention");
-            });
+        .thenAnswer(inv -> {
+          Object s = inv.getArgument(1);
+          if (s instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) s).interrupt();
+          }
+          throw new IOException("Interrupted by contention");
+        });
 
     TusServletRequest tusRequest = new TusServletRequest(request);
     handler.process(

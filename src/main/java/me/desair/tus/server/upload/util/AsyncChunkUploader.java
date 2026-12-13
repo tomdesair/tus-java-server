@@ -285,17 +285,16 @@ public class AsyncChunkUploader implements AutoCloseable {
     try {
       // Wrap the upload action so temp file cleanup is guaranteed on the worker thread
       this.inFlightUpload =
-          executor.submit(
-              () -> {
-                try {
-                  uploadAction.upload();
-                } finally {
-                  // The worker owns tempFile once submitted; delete it immediately upon upload
-                  // completion or interruption
-                  FileUtils.deleteQuietly(tempFile);
-                }
-                return null;
-              });
+          executor.submit(() -> {
+            try {
+              uploadAction.upload();
+            } finally {
+              // The worker owns tempFile once submitted; delete it immediately upon upload
+              // completion or interruption
+              FileUtils.deleteQuietly(tempFile);
+            }
+            return null;
+          });
     } catch (Throwable t) {
       // If submitting to executor fails (e.g. RejectedExecutionException), delete tempFile
       // immediately

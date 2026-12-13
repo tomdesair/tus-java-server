@@ -639,15 +639,13 @@ public class RufhCreationPostRequestHandlerTest {
         .thenReturn(refreshedInfo);
 
     when(storageService.append(any(UploadInfo.class), any()))
-        .thenAnswer(
-            invocation -> {
-              Object stream = invocation.getArgument(1);
-              if (stream instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) stream).interrupt();
-              }
-              throw new IOException(
-                  "Stream was interrupted by the upload locking service watchdog");
-            });
+        .thenAnswer(invocation -> {
+          Object stream = invocation.getArgument(1);
+          if (stream instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) stream).interrupt();
+          }
+          throw new IOException("Stream was interrupted by the upload locking service watchdog");
+        });
 
     handler.process(
         HttpMethod.POST,
@@ -714,14 +712,13 @@ public class RufhCreationPostRequestHandlerTest {
     when(storageService.getUploadInfo("/files/creation-id", "owner")).thenReturn(refreshed);
 
     when(storageService.append(eq(info), any(InputStream.class)))
-        .thenAnswer(
-            inv -> {
-              Object s = inv.getArgument(1);
-              if (s instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) s).interrupt();
-              }
-              throw new IOException("Stream interrupted by locking service contention");
-            });
+        .thenAnswer(inv -> {
+          Object s = inv.getArgument(1);
+          if (s instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) s).interrupt();
+          }
+          throw new IOException("Stream interrupted by locking service contention");
+        });
 
     handler.process(
         HttpMethod.POST,
@@ -758,14 +755,13 @@ public class RufhCreationPostRequestHandlerTest {
     when(storageService.getUploadInfo("/files/creation-id", "owner")).thenReturn(refreshed);
 
     when(storageService.append(eq(info), any(InputStream.class)))
-        .thenAnswer(
-            inv -> {
-              Object s = inv.getArgument(1);
-              if (s instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) s).interrupt();
-              }
-              throw new IOException("Stream interrupted by locking service contention");
-            });
+        .thenAnswer(inv -> {
+          Object s = inv.getArgument(1);
+          if (s instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) s).interrupt();
+          }
+          throw new IOException("Stream interrupted by locking service contention");
+        });
 
     handler.process(
         HttpMethod.POST,
@@ -884,16 +880,15 @@ public class RufhCreationPostRequestHandlerTest {
 
     final String[] locationSeenDuringAppend = new String[1];
     when(storageService.append(eq(info), any(InputStream.class)))
-        .thenAnswer(
-            inv -> {
-              // Verify Location header is already published before streaming begins
-              locationSeenDuringAppend[0] = response.getHeader(HttpHeader.LOCATION);
-              Object s = inv.getArgument(1);
-              if (s instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) s).interrupt();
-              }
-              throw new IOException("Stream interrupted by contention");
-            });
+        .thenAnswer(inv -> {
+          // Verify Location header is already published before streaming begins
+          locationSeenDuringAppend[0] = response.getHeader(HttpHeader.LOCATION);
+          Object s = inv.getArgument(1);
+          if (s instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) s).interrupt();
+          }
+          throw new IOException("Stream interrupted by contention");
+        });
 
     TusServletRequest tusRequest = new TusServletRequest(request);
     handler.process(

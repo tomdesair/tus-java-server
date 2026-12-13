@@ -285,8 +285,8 @@ public class AzureBlobUploadLock implements UploadLock {
         }
       } else {
         log.warn(
-            "Transient failure renewing Azure blob lease for upload URI {} (will retry on next tick):"
-                + " {}",
+            "Transient failure renewing Azure blob lease for upload URI {} (will retry on next"
+                + " tick): {}",
             uploadUri,
             e.getMessage());
       }

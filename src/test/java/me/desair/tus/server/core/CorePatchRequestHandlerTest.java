@@ -236,15 +236,13 @@ public class CorePatchRequestHandlerTest {
         .thenReturn(refreshedInfo);
 
     when(uploadStorageService.append(any(UploadInfo.class), any(InputStream.class)))
-        .thenAnswer(
-            invocation -> {
-              InputStream stream = invocation.getArgument(1);
-              if (stream instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) stream).interrupt();
-              }
-              throw new IOException(
-                  "Stream was interrupted by the upload locking service watchdog");
-            });
+        .thenAnswer(invocation -> {
+          InputStream stream = invocation.getArgument(1);
+          if (stream instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) stream).interrupt();
+          }
+          throw new IOException("Stream was interrupted by the upload locking service watchdog");
+        });
 
     TusServletRequest tusRequest = new TusServletRequest(servletRequest);
     handler.process(

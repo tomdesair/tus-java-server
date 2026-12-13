@@ -46,11 +46,9 @@ public class HttpProblemDetailsTest {
     assertThat(
         response.getContentAsString(),
         is(
-            "{\"type\":\"https://iana.org/assignments/http-problem-types#mismatching-upload-offset\","
-                + "\"title\":\"Offset Mismatch\","
-                + "\"status\":409,"
-                + "\"detail\":\"The provided Upload-Offset does not match the server's current offset\","
-                + "\"expected-offset\":12500000,"
+            "{\"type\":\"https://iana.org/assignments/http-problem-types#mismatching-upload-offset\",\"title\":\"Offset"
+                + " Mismatch\",\"status\":409,\"detail\":\"The provided Upload-Offset does not"
+                + " match the server's current offset\",\"expected-offset\":12500000,"
                 + "\"provided-offset\":25000000}"));
   }
 
@@ -68,11 +66,9 @@ public class HttpProblemDetailsTest {
     assertThat(
         response.getContentAsString(),
         is(
-            "{\"type\":\"https://iana.org/assignments/http-problem-types#mismatching-upload-offset\","
-                + "\"title\":\"Offset Mismatch\","
-                + "\"status\":409,"
-                + "\"detail\":\"The provided Upload-Offset does not match the server's current offset\","
-                + "\"expected-offset\":12500000}"));
+            "{\"type\":\"https://iana.org/assignments/http-problem-types#mismatching-upload-offset\",\"title\":\"Offset"
+                + " Mismatch\",\"status\":409,\"detail\":\"The provided Upload-Offset does not"
+                + " match the server's current offset\",\"expected-offset\":12500000}"));
   }
 
   /**
@@ -97,10 +93,9 @@ public class HttpProblemDetailsTest {
     assertThat(
         response.getContentAsString(),
         is(
-            "{\"type\":\"https://iana.org/assignments/http-problem-types#completed-upload\","
-                + "\"title\":\"Upload Completed\","
-                + "\"status\":400,"
-                + "\"detail\":\"The upload resource is already completed and cannot be modified\"}"));
+            "{\"type\":\"https://iana.org/assignments/http-problem-types#completed-upload\",\"title\":\"Upload"
+                + " Completed\",\"status\":400,\"detail\":\"The upload resource is already"
+                + " completed and cannot be modified\"}"));
   }
 
   /**
@@ -128,10 +123,9 @@ public class HttpProblemDetailsTest {
     assertThat(
         response.getContentAsString(),
         is(
-            "{\"type\":\"https://iana.org/assignments/http-problem-types#inconsistent-upload-length\","
-                + "\"title\":\"Inconsistent Upload Length\","
-                + "\"status\":400,"
-                + "\"detail\":\"The provided Upload-Length does not match existing metadata\"}"));
+            "{\"type\":\"https://iana.org/assignments/http-problem-types#inconsistent-upload-length\",\"title\":\"Inconsistent"
+                + " Upload Length\",\"status\":400,\"detail\":\"The provided Upload-Length does not"
+                + " match existing metadata\"}"));
   }
 
   @Test

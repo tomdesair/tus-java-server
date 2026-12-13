@@ -229,17 +229,16 @@ public class S3StorageServiceTest {
     String parentJson = UploadInfoJsonSerializer.serialize(parent);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().contains("child-123")) {
-                return mockGetObjectResponse(childJson.getBytes());
-              }
-              if (args.object().contains("parent-456.info")) {
-                return mockGetObjectResponse(parentJson.getBytes());
-              }
-              return mockGetObjectResponse("parent-data".getBytes());
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().contains("child-123")) {
+            return mockGetObjectResponse(childJson.getBytes());
+          }
+          if (args.object().contains("parent-456.info")) {
+            return mockGetObjectResponse(parentJson.getBytes());
+          }
+          return mockGetObjectResponse("parent-data".getBytes());
+        });
 
     InputStream stream = storageService.getUploadedBytes(new UploadId("child-123"));
     assertNotNull(stream);
@@ -263,17 +262,16 @@ public class S3StorageServiceTest {
         new java.util.concurrent.atomic.AtomicInteger();
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                if (infoCallCount.getAndIncrement() == 0) {
-                  return mockGetObjectResponse(jsonBefore.getBytes());
-                }
-                return mockGetObjectResponse(jsonAfter.getBytes());
-              }
-              return mockGetObjectResponse("merged-bytes".getBytes());
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            if (infoCallCount.getAndIncrement() == 0) {
+              return mockGetObjectResponse(jsonBefore.getBytes());
+            }
+            return mockGetObjectResponse(jsonAfter.getBytes());
+          }
+          return mockGetObjectResponse("merged-bytes".getBytes());
+        });
 
     S3ConcatenationService mockConcat = mock(S3ConcatenationService.class);
     storageService.setUploadConcatenationService(mockConcat);
@@ -309,29 +307,27 @@ public class S3StorageServiceTest {
 
     String json = UploadInfoJsonSerializer.serialize(info);
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().equals(partKey1)) {
-                return mockGetObjectResponse(new byte[20]);
-              }
-              return mockGetObjectResponse(json.getBytes());
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().equals(partKey1)) {
+            return mockGetObjectResponse(new byte[20]);
+          }
+          return mockGetObjectResponse(json.getBytes());
+        });
 
     StatObjectResponse partStat = mock(StatObjectResponse.class);
     when(partStat.size()).thenReturn(20L);
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().equals(partKey1)) {
-                return partStat;
-              }
-              throw new ErrorResponseException(
-                  new ErrorResponse("NoSuchKey", "Not found", null, null, null, null, null),
-                  null,
-                  null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().equals(partKey1)) {
+            return partStat;
+          }
+          throw new ErrorResponseException(
+              new ErrorResponse("NoSuchKey", "Not found", null, null, null, null, null),
+              null,
+              null);
+        });
 
     storageService.setMaxAppendSize(50L);
     try {
@@ -387,40 +383,37 @@ public class S3StorageServiceTest {
 
     String json = UploadInfoJsonSerializer.serialize(info);
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              throw new RuntimeException("Unexpected getObject: " + args.object());
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          throw new RuntimeException("Unexpected getObject: " + args.object());
+        });
 
     java.util.concurrent.atomic.AtomicBoolean partSaved =
         new java.util.concurrent.atomic.AtomicBoolean(false);
     when(minioClient.putObject(any(PutObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              PutObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                partSaved.set(true);
-              }
-              return null;
-            });
+        .thenAnswer(inv -> {
+          PutObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            partSaved.set(true);
+          }
+          return null;
+        });
 
     StatObjectResponse partStat = mock(StatObjectResponse.class);
     when(partStat.size()).thenReturn(50L);
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".part") && partSaved.get()) {
-                return partStat;
-              }
-              ErrorResponse errorResponse = mock(ErrorResponse.class);
-              when(errorResponse.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(errorResponse, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".part") && partSaved.get()) {
+            return partStat;
+          }
+          ErrorResponse errorResponse = mock(ErrorResponse.class);
+          when(errorResponse.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(errorResponse, null, null);
+        });
 
     byte[] validBytes = "12345678901234567890123456789012345678901234567890".getBytes(); // 50 bytes
     InputStream brokenStream = mock(InputStream.class);
@@ -455,26 +448,24 @@ public class S3StorageServiceTest {
 
     String json = UploadInfoJsonSerializer.serialize(info);
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              throw new RuntimeException("Unexpected getObject: " + args.object());
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          throw new RuntimeException("Unexpected getObject: " + args.object());
+        });
 
     java.util.concurrent.atomic.AtomicBoolean partSaved =
         new java.util.concurrent.atomic.AtomicBoolean(false);
     when(minioClient.putObject(any(PutObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              PutObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                partSaved.set(true);
-              }
-              return null;
-            });
+        .thenAnswer(inv -> {
+          PutObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            partSaved.set(true);
+          }
+          return null;
+        });
 
     Item item1 = mock(Item.class);
     when(item1.objectName()).thenReturn("metadata/24249a5b-01a4-4bf8-b67a-364273bb5a2e.part.00001");
@@ -490,19 +481,18 @@ public class S3StorageServiceTest {
     StatObjectResponse partStat = mock(StatObjectResponse.class);
     when(partStat.size()).thenReturn(100L);
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().contains(".part.")) {
-                return chunk1Stat;
-              }
-              if (args.object().endsWith(".part") && partSaved.get()) {
-                return partStat;
-              }
-              ErrorResponse errorResponse = mock(ErrorResponse.class);
-              when(errorResponse.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(errorResponse, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().contains(".part.")) {
+            return chunk1Stat;
+          }
+          if (args.object().endsWith(".part") && partSaved.get()) {
+            return partStat;
+          }
+          ErrorResponse errorResponse = mock(ErrorResponse.class);
+          when(errorResponse.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(errorResponse, null, null);
+        });
 
     byte[] fiftyMb = new byte[50 * 1024 * 1024];
     byte[] extraBytes = new byte[100];
@@ -584,14 +574,13 @@ public class S3StorageServiceTest {
     byte[] payload = new byte[100];
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              return mockGetObjectResponse(payload);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          return mockGetObjectResponse(payload);
+        });
 
     ByteArrayOutputStream baos = new ByteArrayOutputStream();
     storageService.copyUploadTo(info, baos);
@@ -652,20 +641,19 @@ public class S3StorageServiceTest {
         .thenAnswer(invocation -> mockGetObjectResponse(json.getBytes()));
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
 
-              // Check if objects ends with ".part"
-              if (args.object().endsWith(".part")) {
-                // Simulate that the part does not exist by throwing a NoSuchKey exception
-                ErrorResponse errorResponse = mock(ErrorResponse.class);
-                when(errorResponse.code()).thenReturn("NoSuchKey");
-                throw new ErrorResponseException(errorResponse, null, null);
-              }
+          // Check if objects ends with ".part"
+          if (args.object().endsWith(".part")) {
+            // Simulate that the part does not exist by throwing a NoSuchKey exception
+            ErrorResponse errorResponse = mock(ErrorResponse.class);
+            when(errorResponse.code()).thenReturn("NoSuchKey");
+            throw new ErrorResponseException(errorResponse, null, null);
+          }
 
-              return mockHead;
-            });
+          return mockHead;
+        });
 
     UploadInfo fetched =
         storageService.getUploadInfo(new UploadId("24249a5b-01a4-4bf8-b67a-364273bb5a2e"));
@@ -694,31 +682,29 @@ public class S3StorageServiceTest {
         new java.util.concurrent.atomic.AtomicInteger();
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                if (infoCallCount.getAndIncrement() == 0) {
-                  return mockGetObjectResponse(jsonBefore.getBytes());
-                }
-                return mockGetObjectResponse(jsonAfter.getBytes());
-              }
-              return mockGetObjectResponse(payload);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            if (infoCallCount.getAndIncrement() == 0) {
+              return mockGetObjectResponse(jsonBefore.getBytes());
+            }
+            return mockGetObjectResponse(jsonAfter.getBytes());
+          }
+          return mockGetObjectResponse(payload);
+        });
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                StatObjectResponse resp = mock(StatObjectResponse.class);
-                when(resp.size()).thenReturn(50L);
-                return resp;
-              }
-              ErrorResponse errorResponse = mock(ErrorResponse.class);
-              when(errorResponse.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(errorResponse, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            StatObjectResponse resp = mock(StatObjectResponse.class);
+            when(resp.size()).thenReturn(50L);
+            return resp;
+          }
+          ErrorResponse errorResponse = mock(ErrorResponse.class);
+          when(errorResponse.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(errorResponse, null, null);
+        });
 
     storageService.append(info, new ByteArrayInputStream(payload));
   }
@@ -730,14 +716,13 @@ public class S3StorageServiceTest {
     String json = UploadInfoJsonSerializer.serialize(info);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              return mockGetObjectResponse("ranged-payload".getBytes());
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          return mockGetObjectResponse("ranged-payload".getBytes());
+        });
 
     InputStream stream = storageService.getUploadedBytes(info.getId());
     assertNotNull(stream);
@@ -799,15 +784,14 @@ public class S3StorageServiceTest {
     objectData.put("uploads/parent-123.info", json.getBytes());
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              byte[] data = objectData.get(args.object());
-              if (data != null) {
-                return mockGetObjectResponse(data);
-              }
-              return mockGetObjectResponse(json.getBytes());
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          byte[] data = objectData.get(args.object());
+          if (data != null) {
+            return mockGetObjectResponse(data);
+          }
+          return mockGetObjectResponse(json.getBytes());
+        });
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
         .thenReturn(mock(StatObjectResponse.class));
@@ -839,64 +823,60 @@ public class S3StorageServiceTest {
     Set<String> s3Objects = new HashSet<>();
 
     when(minioClient.putObject(any(PutObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              PutObjectArgs args = invocation.getArgument(0);
-              s3Objects.add(args.object());
-              return null;
-            });
+        .thenAnswer(invocation -> {
+          PutObjectArgs args = invocation.getArgument(0);
+          s3Objects.add(args.object());
+          return null;
+        });
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (s3Objects.contains(args.object())) {
-                return mock(StatObjectResponse.class);
-              }
-              ErrorResponse errorResponse = mock(ErrorResponse.class);
-              when(errorResponse.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(errorResponse, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (s3Objects.contains(args.object())) {
+            return mock(StatObjectResponse.class);
+          }
+          ErrorResponse errorResponse = mock(ErrorResponse.class);
+          when(errorResponse.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(errorResponse, null, null);
+        });
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (!s3Objects.contains(args.object())) {
-                ErrorResponse errorResponse = mock(ErrorResponse.class);
-                when(errorResponse.code()).thenReturn("NoSuchKey");
-                throw new ErrorResponseException(errorResponse, null, null);
-              }
-              if (args.object().equals(parentKey)) {
-                return mockGetObjectResponse("parent-123".getBytes(StandardCharsets.UTF_8));
-              }
-              if (args.object().endsWith(".info")) {
-                UploadInfo info = new UploadInfo();
-                info.setId(new UploadId("parent-123"));
-                info.setLength(100L);
-                info.setOffset(100L);
-                info.setChecksum(sha1Hex);
-                info.setChecksumAlgorithm(ChecksumAlgorithm.SHA1);
-                return mockGetObjectResponse(
-                    UploadInfoJsonSerializer.serialize(info).getBytes(StandardCharsets.UTF_8));
-              }
-              return mockGetObjectResponse(new byte[0]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (!s3Objects.contains(args.object())) {
+            ErrorResponse errorResponse = mock(ErrorResponse.class);
+            when(errorResponse.code()).thenReturn("NoSuchKey");
+            throw new ErrorResponseException(errorResponse, null, null);
+          }
+          if (args.object().equals(parentKey)) {
+            return mockGetObjectResponse("parent-123".getBytes(StandardCharsets.UTF_8));
+          }
+          if (args.object().endsWith(".info")) {
+            UploadInfo info = new UploadInfo();
+            info.setId(new UploadId("parent-123"));
+            info.setLength(100L);
+            info.setOffset(100L);
+            info.setChecksum(sha1Hex);
+            info.setChecksumAlgorithm(ChecksumAlgorithm.SHA1);
+            return mockGetObjectResponse(
+                UploadInfoJsonSerializer.serialize(info).getBytes(StandardCharsets.UTF_8));
+          }
+          return mockGetObjectResponse(new byte[0]);
+        });
 
     when(minioClient.listObjects(any(ListObjectsArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              ListObjectsArgs args = invocation.getArgument(0);
-              List<Result<Item>> items = new ArrayList<>();
-              for (String obj : s3Objects) {
-                if (obj.startsWith(args.prefix())) {
-                  Item item = mock(Item.class);
-                  when(item.objectName()).thenReturn(obj);
-                  items.add(new Result<>(item));
-                }
-              }
-              return items;
-            });
+        .thenAnswer(invocation -> {
+          ListObjectsArgs args = invocation.getArgument(0);
+          List<Result<Item>> items = new ArrayList<>();
+          for (String obj : s3Objects) {
+            if (obj.startsWith(args.prefix())) {
+              Item item = mock(Item.class);
+              when(item.objectName()).thenReturn(obj);
+              items.add(new Result<>(item));
+            }
+          }
+          return items;
+        });
 
     doAnswer(
             invocation -> {
@@ -1231,14 +1211,13 @@ public class S3StorageServiceTest {
     when(partHead.size()).thenReturn(50L);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                return partHead;
-              }
-              throw noSuchKeyEx;
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            return partHead;
+          }
+          throw noSuchKeyEx;
+        });
 
     storageService.removeLastNumberOfBytes(info, 100L);
     assertEquals(Long.valueOf(0L), info.getOffset());
@@ -1259,14 +1238,13 @@ public class S3StorageServiceTest {
     when(partHead.size()).thenReturn(100L);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                return partHead;
-              }
-              throw noSuchKeyEx;
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            return partHead;
+          }
+          throw noSuchKeyEx;
+        });
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
         .thenAnswer(invocation -> mockGetObjectResponse(new byte[100]));
@@ -1305,17 +1283,16 @@ public class S3StorageServiceTest {
     ErrorResponseException noSuchKeyEx = new ErrorResponseException(noSuchKeyErr, null, null);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              if (args.object().equals(partKey1)) {
-                return mockGetObjectResponse("part-data".getBytes());
-              }
-              throw noSuchKeyEx;
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          if (args.object().equals(partKey1)) {
+            return mockGetObjectResponse("part-data".getBytes());
+          }
+          throw noSuchKeyEx;
+        });
 
     InputStream stream = storageService.getUploadedBytes(id);
     assertNotNull(stream);
@@ -1333,14 +1310,13 @@ public class S3StorageServiceTest {
     ErrorResponseException noSuchKeyEx = new ErrorResponseException(noSuchKeyErr, null, null);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw noSuchKeyEx;
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw noSuchKeyEx;
+        });
 
     InputStream stream = storageService.getUploadedBytes(id);
     assertNotNull(stream);
@@ -1359,14 +1335,13 @@ public class S3StorageServiceTest {
     info.setChecksumAlgorithm(ChecksumAlgorithm.SHA256);
 
     when(minioClient.putObject(any(PutObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              PutObjectArgs args = invocation.getArgument(0);
-              if (args.object().contains("checksums")) {
-                throw new RuntimeException("Checksum put failure");
-              }
-              return null;
-            });
+        .thenAnswer(invocation -> {
+          PutObjectArgs args = invocation.getArgument(0);
+          if (args.object().contains("checksums")) {
+            throw new RuntimeException("Checksum put failure");
+          }
+          return null;
+        });
 
     storageService.update(info);
   }
@@ -1422,14 +1397,13 @@ public class S3StorageServiceTest {
     info.setOffset(0L);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw new RuntimeException("GetObject error");
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw new RuntimeException("GetObject error");
+        });
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
         .thenThrow(new RuntimeException("Stat error"));
@@ -1446,24 +1420,22 @@ public class S3StorageServiceTest {
     info.setOffset(0L);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw new RuntimeException("GetObject error");
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw new RuntimeException("GetObject error");
+        });
 
     when(minioClient.putObject(any(PutObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              PutObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return null;
-              }
-              throw new RuntimeException("Chunk put failure");
-            });
+        .thenAnswer(inv -> {
+          PutObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return null;
+          }
+          throw new RuntimeException("Chunk put failure");
+        });
 
     storageService.append(info, new ByteArrayInputStream(new byte[10]));
   }
@@ -1484,27 +1456,25 @@ public class S3StorageServiceTest {
     ErrorResponseException noSuchKeyEx = new ErrorResponseException(noSuchKeyErr, null, null);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw noSuchKeyEx;
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw noSuchKeyEx;
+        });
 
     StatObjectResponse statRes = mock(StatObjectResponse.class);
     when(statRes.size()).thenReturn(fiveMb);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              StatObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                throw noSuchKeyEx;
-              }
-              return statRes;
-            });
+        .thenAnswer(inv -> {
+          StatObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            throw noSuchKeyEx;
+          }
+          return statRes;
+        });
 
     Item item1 = mock(Item.class);
     when(item1.objectName()).thenReturn("uploads/single-compose-err.part.00001_" + fiveMb);
@@ -1537,27 +1507,25 @@ public class S3StorageServiceTest {
     ErrorResponseException noSuchKeyEx = new ErrorResponseException(noSuchKeyErr, null, null);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw noSuchKeyEx;
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw noSuchKeyEx;
+        });
 
     StatObjectResponse statRes = mock(StatObjectResponse.class);
     when(statRes.size()).thenReturn(fiveMb);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              StatObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                throw noSuchKeyEx;
-              }
-              return statRes;
-            });
+        .thenAnswer(inv -> {
+          StatObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            throw noSuchKeyEx;
+          }
+          return statRes;
+        });
 
     Item item1 = mock(Item.class);
     when(item1.objectName()).thenReturn("uploads/multi-compose-err.part.00001_" + fiveMb);
@@ -1582,24 +1550,22 @@ public class S3StorageServiceTest {
     info.setOffset(0L);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw new RuntimeException("GetObject error");
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw new RuntimeException("GetObject error");
+        });
 
     when(minioClient.putObject(any(PutObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              PutObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return null;
-              }
-              throw new RuntimeException("Zero byte put error");
-            });
+        .thenAnswer(inv -> {
+          PutObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return null;
+          }
+          throw new RuntimeException("Zero byte put error");
+        });
 
     storageService.append(info, new ByteArrayInputStream(new byte[0]));
   }
@@ -1612,14 +1578,13 @@ public class S3StorageServiceTest {
     info.setOffset(10L);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw new RuntimeException("GetObject failure");
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw new RuntimeException("GetObject failure");
+        });
 
     storageService.getUploadedBytes(id);
   }
@@ -1632,14 +1597,13 @@ public class S3StorageServiceTest {
     info.setOffset(20L);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw new RuntimeException("GetObject completed object failure");
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw new RuntimeException("GetObject completed object failure");
+        });
 
     storageService.removeLastNumberOfBytes(info, 5L);
   }
@@ -1664,14 +1628,13 @@ public class S3StorageServiceTest {
     info.setId(id);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw new RuntimeException("GetObject error");
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw new RuntimeException("GetObject error");
+        });
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
         .thenThrow(new RuntimeException("Head error"));
@@ -1687,14 +1650,13 @@ public class S3StorageServiceTest {
     info.setOffset(0L);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              GetObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
-              }
-              throw new RuntimeException("GetObject error");
-            });
+        .thenAnswer(inv -> {
+          GetObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+          }
+          throw new RuntimeException("GetObject error");
+        });
 
     when(minioClient.listObjects(any(ListObjectsArgs.class)))
         .thenThrow(new RuntimeException("List objects error"));
@@ -1757,28 +1719,26 @@ public class S3StorageServiceTest {
     when(stat2.size()).thenReturn(1000L);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().contains(".part.00001")) {
-                return stat1;
-              } else if (args.object().contains(".part.00002")) {
-                return stat2;
-              }
-              ErrorResponse err = mock(ErrorResponse.class);
-              when(err.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(err, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().contains(".part.00001")) {
+            return stat1;
+          } else if (args.object().contains(".part.00002")) {
+            return stat2;
+          }
+          ErrorResponse err = mock(ErrorResponse.class);
+          when(err.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(err, null, null);
+        });
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              return mockGetObjectResponse(new byte[1000]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          return mockGetObjectResponse(new byte[1000]);
+        });
 
     UploadInfo result = storageService.append(info, new ByteArrayInputStream(new byte[0]));
     assertNotNull(result);
@@ -1809,28 +1769,26 @@ public class S3StorageServiceTest {
     when(stat2.size()).thenReturn(100L);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().contains(".part.00001")) {
-                return stat1;
-              } else if (args.object().contains(".part.00002")) {
-                return stat2;
-              }
-              ErrorResponse err = mock(ErrorResponse.class);
-              when(err.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(err, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().contains(".part.00001")) {
+            return stat1;
+          } else if (args.object().contains(".part.00002")) {
+            return stat2;
+          }
+          ErrorResponse err = mock(ErrorResponse.class);
+          when(err.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(err, null, null);
+        });
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              return mockGetObjectResponse(new byte[100]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          return mockGetObjectResponse(new byte[100]);
+        });
 
     UploadInfo result = storageService.append(info, new ByteArrayInputStream(new byte[0]));
     assertNotNull(result);
@@ -1862,28 +1820,26 @@ public class S3StorageServiceTest {
     when(stat2.size()).thenReturn(100L);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().contains(".part.00001")) {
-                return stat1;
-              } else if (args.object().contains(".part.00002")) {
-                return stat2;
-              }
-              ErrorResponse err = mock(ErrorResponse.class);
-              when(err.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(err, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().contains(".part.00001")) {
+            return stat1;
+          } else if (args.object().contains(".part.00002")) {
+            return stat2;
+          }
+          ErrorResponse err = mock(ErrorResponse.class);
+          when(err.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(err, null, null);
+        });
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              return mockGetObjectResponse(new byte[100]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          return mockGetObjectResponse(new byte[100]);
+        });
 
     when(minioClient.composeObject(any(ComposeObjectArgs.class)))
         .thenThrow(new RuntimeException("The specified header is not valid in this context"));
@@ -1914,14 +1870,13 @@ public class S3StorageServiceTest {
     String json2 = UploadInfoJsonSerializer.serialize(info2);
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json2.getBytes());
-              }
-              return mockGetObjectResponse(new byte[100]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json2.getBytes());
+          }
+          return mockGetObjectResponse(new byte[100]);
+        });
 
     UploadInfo result2 = storageService.append(info2, new ByteArrayInputStream(new byte[0]));
     assertNotNull(result2);
@@ -1959,25 +1914,23 @@ public class S3StorageServiceTest {
         .removeObject(any(RemoveObjectArgs.class));
 
     when(minioClient.listObjects(any(ListObjectsArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              if (!deletedObjects.contains("uploads/rollback-test-123.part.00001")) {
-                return java.util.Collections.singletonList(new Result<>(item1));
-              }
-              return java.util.Collections.emptyList();
-            });
+        .thenAnswer(invocation -> {
+          if (!deletedObjects.contains("uploads/rollback-test-123.part.00001")) {
+            return java.util.Collections.singletonList(new Result<>(item1));
+          }
+          return java.util.Collections.emptyList();
+        });
 
     java.util.concurrent.atomic.AtomicBoolean partSaved =
         new java.util.concurrent.atomic.AtomicBoolean(false);
     when(minioClient.putObject(any(PutObjectArgs.class)))
-        .thenAnswer(
-            inv -> {
-              PutObjectArgs args = inv.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                partSaved.set(true);
-              }
-              return null;
-            });
+        .thenAnswer(inv -> {
+          PutObjectArgs args = inv.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            partSaved.set(true);
+          }
+          return null;
+        });
 
     StatObjectResponse stat1 = mock(StatObjectResponse.class);
     when(stat1.size()).thenReturn(500L);
@@ -1986,28 +1939,26 @@ public class S3StorageServiceTest {
     when(statPart.size()).thenReturn(1000L);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().contains(".part.00001")) {
-                return stat1;
-              } else if (args.object().endsWith(".part") && partSaved.get()) {
-                return statPart;
-              }
-              ErrorResponse err = mock(ErrorResponse.class);
-              when(err.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(err, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().contains(".part.00001")) {
+            return stat1;
+          } else if (args.object().endsWith(".part") && partSaved.get()) {
+            return statPart;
+          }
+          ErrorResponse err = mock(ErrorResponse.class);
+          when(err.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(err, null, null);
+        });
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              return mockGetObjectResponse(new byte[500]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          return mockGetObjectResponse(new byte[500]);
+        });
 
     UploadInfo result = storageService.append(info, new ByteArrayInputStream(new byte[500]));
     assertNotNull(result);
@@ -2028,26 +1979,24 @@ public class S3StorageServiceTest {
     when(partStat.size()).thenReturn(50L);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".part")) {
-                return partStat;
-              }
-              ErrorResponse err = mock(ErrorResponse.class);
-              when(err.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(err, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".part")) {
+            return partStat;
+          }
+          ErrorResponse err = mock(ErrorResponse.class);
+          when(err.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(err, null, null);
+        });
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              return mockGetObjectResponse(new byte[0]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          return mockGetObjectResponse(new byte[0]);
+        });
 
     InputStream faultyStream =
         new InputStream() {
@@ -2175,26 +2124,24 @@ public class S3StorageServiceTest {
       when(checksumItem.objectName()).thenReturn("checksums/sha1/abcdef123456");
 
       when(minioClient.listObjects(any(ListObjectsArgs.class)))
-          .thenAnswer(
-              invocation -> {
-                ListObjectsArgs args = invocation.getArgument(0);
-                if (args.prefix().startsWith("checksums/")) {
-                  return java.util.Collections.singletonList(new Result<>(checksumItem));
-                }
-                return java.util.Collections.emptyList();
-              });
+          .thenAnswer(invocation -> {
+            ListObjectsArgs args = invocation.getArgument(0);
+            if (args.prefix().startsWith("checksums/")) {
+              return java.util.Collections.singletonList(new Result<>(checksumItem));
+            }
+            return java.util.Collections.emptyList();
+          });
 
       when(minioClient.getObject(any(GetObjectArgs.class)))
-          .thenAnswer(
-              invocation -> {
-                GetObjectArgs args = invocation.getArgument(0);
-                if (args.object().equals("checksums/sha1/abcdef123456")) {
-                  return mockGetObjectResponse("non-existent-parent".getBytes());
-                }
-                ErrorResponse err = mock(ErrorResponse.class);
-                when(err.code()).thenReturn("NoSuchKey");
-                throw new ErrorResponseException(err, null, null);
-              });
+          .thenAnswer(invocation -> {
+            GetObjectArgs args = invocation.getArgument(0);
+            if (args.object().equals("checksums/sha1/abcdef123456")) {
+              return mockGetObjectResponse("non-existent-parent".getBytes());
+            }
+            ErrorResponse err = mock(ErrorResponse.class);
+            when(err.code()).thenReturn("NoSuchKey");
+            throw new ErrorResponseException(err, null, null);
+          });
 
       customService.cleanupExpiredUploads(null);
 
@@ -2280,28 +2227,26 @@ public class S3StorageServiceTest {
     when(part1Stat.size()).thenReturn(3425070L); // 3.42 MB numbered part
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(infoJson.getBytes());
-              }
-              return mockGetObjectResponse(new byte[0]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(infoJson.getBytes());
+          }
+          return mockGetObjectResponse(new byte[0]);
+        });
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().equals(partKey1)) {
-                return part1Stat;
-              } else if (args.object().equals("uploads/calc-offset-test")) {
-                ErrorResponse err = mock(ErrorResponse.class);
-                when(err.code()).thenReturn("NoSuchKey");
-                throw new ErrorResponseException(err, null, null);
-              }
-              return mock(StatObjectResponse.class);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().equals(partKey1)) {
+            return part1Stat;
+          } else if (args.object().equals("uploads/calc-offset-test")) {
+            ErrorResponse err = mock(ErrorResponse.class);
+            when(err.code()).thenReturn("NoSuchKey");
+            throw new ErrorResponseException(err, null, null);
+          }
+          return mock(StatObjectResponse.class);
+        });
 
     UploadInfo fetched = storageService.getUploadInfo(uploadId);
     assertNotNull(fetched);
@@ -2389,30 +2334,28 @@ public class S3StorageServiceTest {
     when(stat2.size()).thenReturn(150L);
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if (args.object().equals("metadata/trunc.part.00002")) {
-                return stat2;
-              } else if (args.object().equals("metadata/trunc.part.00001")) {
-                return stat1;
-              } else if (args.object().equals("uploads/trunc-manifest-test")) {
-                ErrorResponse err = mock(ErrorResponse.class);
-                when(err.code()).thenReturn("NoSuchKey");
-                throw new ErrorResponseException(err, null, null);
-              }
-              return mock(StatObjectResponse.class);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if (args.object().equals("metadata/trunc.part.00002")) {
+            return stat2;
+          } else if (args.object().equals("metadata/trunc.part.00001")) {
+            return stat1;
+          } else if (args.object().equals("uploads/trunc-manifest-test")) {
+            ErrorResponse err = mock(ErrorResponse.class);
+            when(err.code()).thenReturn("NoSuchKey");
+            throw new ErrorResponseException(err, null, null);
+          }
+          return mock(StatObjectResponse.class);
+        });
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (args.object().endsWith(".info")) {
-                return mockGetObjectResponse(json.getBytes());
-              }
-              return mockGetObjectResponse(new byte[150]);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (args.object().endsWith(".info")) {
+            return mockGetObjectResponse(json.getBytes());
+          }
+          return mockGetObjectResponse(new byte[150]);
+        });
 
     // Remove 200 bytes: all 150 bytes of part 2, plus 50 bytes of part 1
     storageService.removeLastNumberOfBytes(info, 200L);
@@ -2487,9 +2430,8 @@ public class S3StorageServiceTest {
             "metadata/manifest-stream-test.part.00002"));
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/manifest-stream-test.info".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/manifest-stream-test.info".equals(a.object()))))
         .thenReturn(
             mockGetObjectResponse(
                 UploadInfoJsonSerializer.serialize(info)
@@ -2497,22 +2439,19 @@ public class S3StorageServiceTest {
 
     ErrorResponse err = new ErrorResponse("NoSuchKey", "Not found", null, null, null, null, null);
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "uploads/manifest-stream-test".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "uploads/manifest-stream-test".equals(a.object()))))
         .thenThrow(new ErrorResponseException(err, null, null));
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/manifest-stream-test.part.00001".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/manifest-stream-test.part.00001".equals(a.object()))))
         .thenReturn(
             mockGetObjectResponse("Hello ".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/manifest-stream-test.part.00002".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/manifest-stream-test.part.00002".equals(a.object()))))
         .thenReturn(
             mockGetObjectResponse("World!".getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 
@@ -2532,14 +2471,12 @@ public class S3StorageServiceTest {
     initial.setOffset(null);
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/interrupt-stream-append.info".equals(a.object()))))
-        .thenAnswer(
-            inv ->
-                mockGetObjectResponse(
-                    UploadInfoJsonSerializer.serialize(initial)
-                        .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/interrupt-stream-append.info".equals(a.object()))))
+        .thenAnswer(inv ->
+            mockGetObjectResponse(
+                UploadInfoJsonSerializer.serialize(initial)
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
 
     UploadInfo created = storageService.create(initial, "owner");
     assertNotNull(created.getOffset());
@@ -2566,32 +2503,28 @@ public class S3StorageServiceTest {
     ErrorResponse noSuchKeyErr =
         new ErrorResponse("NoSuchKey", "Not found", null, null, null, null, null);
     when(minioClient.statObject(
-            argThat(
-                (StatObjectArgs args) ->
-                    args != null && "uploads/trunc-put-err".equals(args.object()))))
+            argThat((StatObjectArgs args) ->
+                args != null && "uploads/trunc-put-err".equals(args.object()))))
         .thenThrow(new ErrorResponseException(noSuchKeyErr, null, null));
 
     StatObjectResponse stat = mock(StatObjectResponse.class);
     when(stat.size()).thenReturn(10L);
     when(minioClient.statObject(
-            argThat(
-                (StatObjectArgs args) ->
-                    args != null && "metadata/trunc-put-err.part.00001".equals(args.object()))))
+            argThat((StatObjectArgs args) ->
+                args != null && "metadata/trunc-put-err.part.00001".equals(args.object()))))
         .thenReturn(stat);
 
     byte[] partData = new byte[10];
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs args) ->
-                    args != null && "metadata/trunc-put-err.part.00001".equals(args.object()))))
+            argThat((GetObjectArgs args) ->
+                args != null && "metadata/trunc-put-err.part.00001".equals(args.object()))))
         .thenReturn(mockGetObjectResponse(partData));
 
     doThrow(new RuntimeException("Simulated PutObject failure"))
         .when(minioClient)
         .putObject(
-            argThat(
-                (PutObjectArgs args) ->
-                    args != null && "metadata/trunc-put-err.part.00001".equals(args.object())));
+            argThat((PutObjectArgs args) ->
+                args != null && "metadata/trunc-put-err.part.00001".equals(args.object())));
 
     IOException thrown =
         assertThrows(IOException.class, () -> storageService.removeLastNumberOfBytes(info, 3L));
@@ -2638,9 +2571,8 @@ public class S3StorageServiceTest {
     // 80 bytes should be rewritten as part 1, and completedKey should be deleted
     verify(minioClient)
         .putObject(
-            argThat(
-                (PutObjectArgs a) ->
-                    a != null && a.object().startsWith("metadata/trunc-completed-1.part.00001-")));
+            argThat((PutObjectArgs a) ->
+                a != null && a.object().startsWith("metadata/trunc-completed-1.part.00001-")));
     verify(minioClient)
         .removeObject(
             argThat((RemoveObjectArgs a) -> a != null && completedKey.equals(a.object())));
@@ -2801,9 +2733,8 @@ public class S3StorageServiceTest {
         .thenReturn(mockGetObjectResponse("streamed-bytes".getBytes()));
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/stream-fallback-id.info".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/stream-fallback-id.info".equals(a.object()))))
         .thenReturn(mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes()));
 
     InputStream stream = storageService.getUploadedBytes(uploadId);
@@ -2821,9 +2752,8 @@ public class S3StorageServiceTest {
     info.setOffset(0L);
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/orphan-test-id.info".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/orphan-test-id.info".equals(a.object()))))
         .thenReturn(mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes()));
 
     Item manifestedItem = mock(Item.class);
@@ -2835,9 +2765,8 @@ public class S3StorageServiceTest {
     Result<Item> res2 = new Result<>(orphanItem);
 
     when(minioClient.listObjects(
-            argThat(
-                (ListObjectsArgs a) ->
-                    a != null && "metadata/orphan-test-id.part.".equals(a.prefix()))))
+            argThat((ListObjectsArgs a) ->
+                a != null && "metadata/orphan-test-id.part.".equals(a.prefix()))))
         .thenReturn(Arrays.asList(res1, res2));
 
     storageService.pruneOrphanParts(
@@ -2847,9 +2776,8 @@ public class S3StorageServiceTest {
 
     verify(minioClient)
         .removeObject(
-            argThat(
-                (RemoveObjectArgs a) ->
-                    a != null && "metadata/orphan-test-id.part.99999".equals(a.object())));
+            argThat((RemoveObjectArgs a) ->
+                a != null && "metadata/orphan-test-id.part.99999".equals(a.object())));
   }
 
   @Test
@@ -2881,9 +2809,8 @@ public class S3StorageServiceTest {
     infoInS3.setOffset(0L);
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/deferred-len-id.info".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/deferred-len-id.info".equals(a.object()))))
         .thenReturn(mockGetObjectResponse(UploadInfoJsonSerializer.serialize(infoInS3).getBytes()));
 
     UploadInfo appendUpload = new UploadInfo();
@@ -2913,9 +2840,8 @@ public class S3StorageServiceTest {
     // UploadInfo
     verify(minioClient, never())
         .getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && a.object().equals("metadata/reusable-upload-id.info")));
+            argThat((GetObjectArgs a) ->
+                a != null && a.object().equals("metadata/reusable-upload-id.info")));
   }
 
   @Test
@@ -3006,33 +2932,31 @@ public class S3StorageServiceTest {
     Result<Item> result = new Result<>(item);
 
     when(minioClient.listObjects(any(ListObjectsArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              ListObjectsArgs args = invocation.getArgument(0);
-              String prefix = args.prefix();
-              if (prefix.endsWith("/children/")) {
-                return Collections.emptyList();
-              }
-              if ("checksums/".equals(prefix) || prefix.startsWith("checksums/sha1/" + hex)) {
-                return Collections.singletonList(result);
-              }
-              return Collections.emptyList();
-            });
+        .thenAnswer(invocation -> {
+          ListObjectsArgs args = invocation.getArgument(0);
+          String prefix = args.prefix();
+          if (prefix.endsWith("/children/")) {
+            return Collections.emptyList();
+          }
+          if ("checksums/".equals(prefix) || prefix.startsWith("checksums/sha1/" + hex)) {
+            return Collections.singletonList(result);
+          }
+          return Collections.emptyList();
+        });
 
     when(minioClient.removeObjects(any(RemoveObjectsArgs.class)))
         .thenReturn(Collections.emptyList());
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (("checksums/sha1/" + hex + "/parent").equals(args.object())) {
-                return mockGetObjectResponse("parent-123\n".getBytes(StandardCharsets.UTF_8));
-              }
-              ErrorResponse notFound = mock(ErrorResponse.class);
-              when(notFound.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(notFound, null, null);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (("checksums/sha1/" + hex + "/parent").equals(args.object())) {
+            return mockGetObjectResponse("parent-123\n".getBytes(StandardCharsets.UTF_8));
+          }
+          ErrorResponse notFound = mock(ErrorResponse.class);
+          when(notFound.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(notFound, null, null);
+        });
 
     ErrorResponse notFound = mock(ErrorResponse.class);
     when(notFound.code()).thenReturn("NoSuchKey");
@@ -3058,55 +2982,51 @@ public class S3StorageServiceTest {
     Result<Item> result = new Result<>(item);
 
     when(minioClient.listObjects(any(ListObjectsArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              ListObjectsArgs args = invocation.getArgument(0);
-              String prefix = args.prefix();
-              if (prefix.endsWith("/children/")) {
-                return Collections.emptyList();
-              }
-              if ("checksums/".equals(prefix) || prefix.startsWith("checksums/sha1/" + hex)) {
-                return Collections.singletonList(result);
-              }
-              return Collections.emptyList();
-            });
+        .thenAnswer(invocation -> {
+          ListObjectsArgs args = invocation.getArgument(0);
+          String prefix = args.prefix();
+          if (prefix.endsWith("/children/")) {
+            return Collections.emptyList();
+          }
+          if ("checksums/".equals(prefix) || prefix.startsWith("checksums/sha1/" + hex)) {
+            return Collections.singletonList(result);
+          }
+          return Collections.emptyList();
+        });
 
     when(minioClient.removeObjects(any(RemoveObjectsArgs.class)))
         .thenReturn(Collections.emptyList());
 
     when(minioClient.getObject(any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              if (("checksums/sha1/" + hex + "/parent").equals(args.object())) {
-                return mockGetObjectResponse("tombstone-parent\n".getBytes(StandardCharsets.UTF_8));
-              }
-              ErrorResponse notFound = mock(ErrorResponse.class);
-              when(notFound.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(notFound, null, null);
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          if (("checksums/sha1/" + hex + "/parent").equals(args.object())) {
+            return mockGetObjectResponse("tombstone-parent\n".getBytes(StandardCharsets.UTF_8));
+          }
+          ErrorResponse notFound = mock(ErrorResponse.class);
+          when(notFound.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(notFound, null, null);
+        });
 
     when(minioClient.statObject(any(StatObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              StatObjectArgs args = invocation.getArgument(0);
-              if ("uploads/tombstone-parent".equals(args.object())
-                  || ("checksums/sha1/" + hex + "/parent-deleted").equals(args.object())) {
-                return mock(StatObjectResponse.class);
-              }
-              ErrorResponse notFound = mock(ErrorResponse.class);
-              when(notFound.code()).thenReturn("NoSuchKey");
-              throw new ErrorResponseException(notFound, null, null);
-            });
+        .thenAnswer(invocation -> {
+          StatObjectArgs args = invocation.getArgument(0);
+          if ("uploads/tombstone-parent".equals(args.object())
+              || ("checksums/sha1/" + hex + "/parent-deleted").equals(args.object())) {
+            return mock(StatObjectResponse.class);
+          }
+          ErrorResponse notFound = mock(ErrorResponse.class);
+          when(notFound.code()).thenReturn("NoSuchKey");
+          throw new ErrorResponseException(notFound, null, null);
+        });
 
     storageService.cleanupExpiredUploads(null);
 
     verify(minioClient, atLeastOnce()).removeObjects(any(RemoveObjectsArgs.class));
     verify(minioClient)
         .removeObject(
-            argThat(
-                (RemoveObjectArgs a) ->
-                    a != null && a.object().equals("uploads/tombstone-parent")));
+            argThat((RemoveObjectArgs a) ->
+                a != null && a.object().equals("uploads/tombstone-parent")));
   }
 
   @Test
@@ -3207,9 +3127,8 @@ public class S3StorageServiceTest {
     info.setUploadPartKeys(new ArrayList<>(Collections.singletonList(partKey)));
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/part-inspect-err-id.info".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/part-inspect-err-id.info".equals(a.object()))))
         .thenReturn(mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes()));
 
     // GetObject on sub-5MB part throws Exception to test lines 911-913 catch block
@@ -3312,9 +3231,8 @@ public class S3StorageServiceTest {
         .thenThrow(new ErrorResponseException(notFound, null, null));
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/err-bytes-id.part.00001".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/err-bytes-id.part.00001".equals(a.object()))))
         .thenThrow(new RuntimeException("S3 read part error"));
 
     InputStream is = storageService.getUploadedBytes(uploadId);
@@ -3334,9 +3252,8 @@ public class S3StorageServiceTest {
     info.setUploadPartKeys(tenThousandKeys);
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/max-parts-init-id.info".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/max-parts-init-id.info".equals(a.object()))))
         .thenReturn(mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes()));
 
     storageService.append(info, new ByteArrayInputStream(new byte[50]));
@@ -3453,9 +3370,8 @@ public class S3StorageServiceTest {
     info.setLength(1000L);
 
     when(minioClient.getObject(
-            argThat(
-                (GetObjectArgs a) ->
-                    a != null && "metadata/s3-min-append.info".equals(a.object()))))
+            argThat((GetObjectArgs a) ->
+                a != null && "metadata/s3-min-append.info".equals(a.object()))))
         .thenReturn(mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes()));
 
     assertThrows(

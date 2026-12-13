@@ -296,18 +296,17 @@ public class UploadCompletionListenerTest {
 
     byte[] payload = "completed-test-payload".getBytes(StandardCharsets.UTF_8);
 
-    tusFileUploadService.withUploadCompletionListener(
-        (info, svc) -> {
-          receivedInfo.set(info);
-          receivedService.set(svc);
-          try (InputStream is = svc.getUploadedBytes(info)) {
-            byte[] readBytes = IOUtils.toByteArray(is);
-            bytesReadMatch.set(
-                new String(readBytes, StandardCharsets.UTF_8).equals("completed-test-payload"));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    tusFileUploadService.withUploadCompletionListener((info, svc) -> {
+      receivedInfo.set(info);
+      receivedService.set(svc);
+      try (InputStream is = svc.getUploadedBytes(info)) {
+        byte[] readBytes = IOUtils.toByteArray(is);
+        bytesReadMatch.set(
+            new String(readBytes, StandardCharsets.UTF_8).equals("completed-test-payload"));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
 
     // 1. Create upload via POST
     MockHttpServletRequest createRequest = new MockHttpServletRequest("POST", "/files");
@@ -346,14 +345,12 @@ public class UploadCompletionListenerTest {
     AtomicInteger listenerTwoCallCount = new AtomicInteger(0);
 
     tusFileUploadService
-        .withUploadCompletionListener(
-            (info, svc) -> {
-              throw new RuntimeException("Downstream failure in listener 1");
-            })
-        .addUploadCompletionListener(
-            (info, svc) -> {
-              listenerTwoCallCount.incrementAndGet();
-            });
+        .withUploadCompletionListener((info, svc) -> {
+          throw new RuntimeException("Downstream failure in listener 1");
+        })
+        .addUploadCompletionListener((info, svc) -> {
+          listenerTwoCallCount.incrementAndGet();
+        });
 
     byte[] payload = "hello".getBytes(StandardCharsets.UTF_8);
 
