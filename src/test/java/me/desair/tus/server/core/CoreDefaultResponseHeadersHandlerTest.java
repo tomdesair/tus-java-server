@@ -1,6 +1,7 @@
 package me.desair.tus.server.core;
 
 import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 
 import me.desair.tus.server.HttpHeader;
@@ -52,6 +53,6 @@ public class CoreDefaultResponseHeadersHandlerTest {
     assertThat(
         servletResponse.getHeader(HttpHeader.TUS_RESUMABLE),
         is(TusFileUploadService.TUS_API_VERSION));
-    assertThat(servletResponse.getHeader(HttpHeader.CONTENT_LENGTH), is("0"));
+    assertThat(servletResponse.getHeader(HttpHeader.CONTENT_LENGTH), is(nullValue()));
   }
 }
