@@ -178,33 +178,32 @@ public class UuidUploadIdFactoryTest {
 
     for (int i = 0; i < threadCount; i++) {
       final int threadId = i;
-      executor.submit(
-          () -> {
-            try {
-              startLatch.await();
-              for (int j = 0; j < iterations; j++) {
-                if (threadId % 3 == 0) {
-                  idFactory.setUploadUri("/test/upload" + (j % 5));
-                } else if (threadId % 3 == 1) {
-                  String uri = idFactory.getUploadUri();
-                  if (uri == null || !uri.startsWith("/test/upload")) {
-                    errorOccurred.set(true);
-                  }
-                } else {
-                  UploadId id =
-                      idFactory.readUploadId(
-                          "/test/upload" + (j % 5) + "/1911e8a4-6939-490c-b58b-a5d70f8d91fb");
-                  if (id != null && !id.toString().equals("1911e8a4-6939-490c-b58b-a5d70f8d91fb")) {
-                    errorOccurred.set(true);
-                  }
-                }
+      executor.submit(() -> {
+        try {
+          startLatch.await();
+          for (int j = 0; j < iterations; j++) {
+            if (threadId % 3 == 0) {
+              idFactory.setUploadUri("/test/upload" + (j % 5));
+            } else if (threadId % 3 == 1) {
+              String uri = idFactory.getUploadUri();
+              if (uri == null || !uri.startsWith("/test/upload")) {
+                errorOccurred.set(true);
               }
-            } catch (Exception e) {
-              errorOccurred.set(true);
-            } finally {
-              doneLatch.countDown();
+            } else {
+              UploadId id =
+                  idFactory.readUploadId(
+                      "/test/upload" + (j % 5) + "/1911e8a4-6939-490c-b58b-a5d70f8d91fb");
+              if (id != null && !id.toString().equals("1911e8a4-6939-490c-b58b-a5d70f8d91fb")) {
+                errorOccurred.set(true);
+              }
             }
-          });
+          }
+        } catch (Exception e) {
+          errorOccurred.set(true);
+        } finally {
+          doneLatch.countDown();
+        }
+      });
     }
 
     startLatch.countDown();

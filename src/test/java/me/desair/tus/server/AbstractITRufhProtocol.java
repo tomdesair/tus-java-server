@@ -696,7 +696,10 @@ public abstract class AbstractITRufhProtocol {
     // Step 2: Send chunked PATCH with valid trailing Content-Digest for "hello digest"
     // (12 bytes -> 0xC hex chunk size)
     String chunkedBody =
-        "C\r\nhello digest\r\n0\r\nContent-Digest: sha-256=:yV9g7MInOPrtlLDWsplfHK0LaH22Uz70R1ZXbHIjzjU=:\r\n\r\n";
+        "C\r\n"
+            + "hello digest\r\n"
+            + "0\r\n"
+            + "Content-Digest: sha-256=:yV9g7MInOPrtlLDWsplfHK0LaH22Uz70R1ZXbHIjzjU=:\r\n\r\n";
 
     resetChunked();
     servletRequest.setMethod("PATCH");
@@ -836,11 +839,10 @@ public abstract class AbstractITRufhProtocol {
     AtomicInteger listenerCallCount = new AtomicInteger(0);
     AtomicReference<UploadInfo> completedUploadInfo = new AtomicReference<>();
 
-    tusFileUploadService.withUploadCompletionListener(
-        (uploadInfo, service) -> {
-          listenerCallCount.incrementAndGet();
-          completedUploadInfo.set(uploadInfo);
-        });
+    tusFileUploadService.withUploadCompletionListener((uploadInfo, service) -> {
+      listenerCallCount.incrementAndGet();
+      completedUploadInfo.set(uploadInfo);
+    });
 
     String uploadContent = "rufh-creation-complete";
 
@@ -868,11 +870,10 @@ public abstract class AbstractITRufhProtocol {
     AtomicInteger listenerCallCount = new AtomicInteger(0);
     AtomicReference<UploadInfo> completedUploadInfo = new AtomicReference<>();
 
-    tusFileUploadService.withUploadCompletionListener(
-        (uploadInfo, service) -> {
-          listenerCallCount.incrementAndGet();
-          completedUploadInfo.set(uploadInfo);
-        });
+    tusFileUploadService.withUploadCompletionListener((uploadInfo, service) -> {
+      listenerCallCount.incrementAndGet();
+      completedUploadInfo.set(uploadInfo);
+    });
 
     // Step 1: Create incomplete RUFH upload
     servletRequest.setMethod("POST");

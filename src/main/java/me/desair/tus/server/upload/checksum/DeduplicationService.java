@@ -132,7 +132,8 @@ public class DeduplicationService {
     uploadInfo.setChecksumAlgorithm(key.getAlgorithm());
     updateUploadInfo(uploadInfo);
     log.debug(
-        "Parent registration failed for upload {} under checksum {}; retaining as standalone upload",
+        "Parent registration failed for upload {} under checksum {}; retaining as standalone"
+            + " upload",
         currentId,
         key);
     return uploadInfo;
@@ -294,7 +295,8 @@ public class DeduplicationService {
             || !storageService.dataExists(expectedParentId);
     if (invalidParentState) {
       log.warn(
-          "Parent {} for checksum {} is invalid (exists={}, tombstoned={}, bytesExist={}). Purging index.",
+          "Parent {} for checksum {} is invalid (exists={}, tombstoned={}, bytesExist={}). Purging"
+              + " index.",
           expectedParentId,
           key,
           parentInfo != null,

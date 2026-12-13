@@ -171,15 +171,13 @@ public class CreationWithUploadPostRequestHandlerTest {
         .thenReturn(refreshed);
 
     when(storageService.append(eq(uploadInfo), any(InputStream.class)))
-        .thenAnswer(
-            invocation -> {
-              Object stream = invocation.getArgument(1);
-              if (stream instanceof InterruptibleInputStream) {
-                ((InterruptibleInputStream) stream).interrupt();
-              }
-              throw new IOException(
-                  "Stream was interrupted by the upload locking service watchdog");
-            });
+        .thenAnswer(invocation -> {
+          Object stream = invocation.getArgument(1);
+          if (stream instanceof InterruptibleInputStream) {
+            ((InterruptibleInputStream) stream).interrupt();
+          }
+          throw new IOException("Stream was interrupted by the upload locking service watchdog");
+        });
 
     handler.process(
         HttpMethod.POST, request, response, storageService, lockingService, "owner", null);

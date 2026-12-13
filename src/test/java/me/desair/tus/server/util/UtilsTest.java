@@ -1016,11 +1016,10 @@ public class UtilsTest {
 
       CountDownLatch threadExecuted = new CountDownLatch(1);
       String[] threadName = new String[1];
-      executor.execute(
-          () -> {
-            threadName[0] = Thread.currentThread().getName();
-            threadExecuted.countDown();
-          });
+      executor.execute(() -> {
+        threadName[0] = Thread.currentThread().getName();
+        threadExecuted.countDown();
+      });
       assertTrue(threadExecuted.await(2, TimeUnit.SECONDS));
       assertTrue(threadName[0].startsWith("test-upload-"));
     } finally {
@@ -1079,14 +1078,13 @@ public class UtilsTest {
     try {
       CountDownLatch taskStarted = new CountDownLatch(1);
       CountDownLatch holdTask = new CountDownLatch(1);
-      executor.execute(
-          () -> {
-            taskStarted.countDown();
-            try {
-              holdTask.await(2, TimeUnit.SECONDS);
-            } catch (InterruptedException ignored) {
-            }
-          });
+      executor.execute(() -> {
+        taskStarted.countDown();
+        try {
+          holdTask.await(2, TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+        }
+      });
       assertTrue(taskStarted.await(2, TimeUnit.SECONDS));
 
       // Fill queue (size = 1 * 2 = 2)
@@ -1121,14 +1119,13 @@ public class UtilsTest {
     // 3. Forced shutdownNow when awaitTermination times out
     ThreadPoolExecutor slowExec = Utils.createUploadExecutor(1, "test-timeout-exec");
     CountDownLatch taskRunning = new CountDownLatch(1);
-    slowExec.execute(
-        () -> {
-          taskRunning.countDown();
-          try {
-            Thread.sleep(5000);
-          } catch (InterruptedException ignored) {
-          }
-        });
+    slowExec.execute(() -> {
+      taskRunning.countDown();
+      try {
+        Thread.sleep(5000);
+      } catch (InterruptedException ignored) {
+      }
+    });
     assertTrue(taskRunning.await(2, TimeUnit.SECONDS));
     Utils.shutdownExecutor(slowExec, Duration.ofMillis(50));
     assertTrue(slowExec.isShutdown());

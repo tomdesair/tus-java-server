@@ -165,14 +165,13 @@ public class AsyncChunkUploaderTest {
       // Launch thread trying to submit chunk 3: must block because Slot 3 is busy and Slot 2 is
       // occupied
       Thread submitThread =
-          new Thread(
-              () -> {
-                try {
-                  uploader.submitChunk(chunk3, 1, "part-3", () -> {});
-                  chunk3Submitted.set(true);
-                } catch (IOException ignored) {
-                }
-              });
+          new Thread(() -> {
+            try {
+              uploader.submitChunk(chunk3, 1, "part-3", () -> {});
+              chunk3Submitted.set(true);
+            } catch (IOException ignored) {
+            }
+          });
       submitThread.start();
 
       // Give thread 150ms to attempt submit; it must be blocked waiting on Slot 3
@@ -313,14 +312,13 @@ public class AsyncChunkUploaderTest {
     CountDownLatch releaseBusy = new CountDownLatch(1);
 
     // Occupy the only thread in singlePool
-    singlePool.submit(
-        () -> {
-          poolThreadBusy.countDown();
-          try {
-            releaseBusy.await(3, TimeUnit.SECONDS);
-          } catch (InterruptedException ignored) {
-          }
-        });
+    singlePool.submit(() -> {
+      poolThreadBusy.countDown();
+      try {
+        releaseBusy.await(3, TimeUnit.SECONDS);
+      } catch (InterruptedException ignored) {
+      }
+    });
 
     assertTrue("Single pool thread is now occupied", poolThreadBusy.await(3, TimeUnit.SECONDS));
 
@@ -516,25 +514,24 @@ public class AsyncChunkUploaderTest {
     AtomicBoolean gotInterruptedIOException = new AtomicBoolean(false);
 
     Thread drainThread =
-        new Thread(
-            () -> {
-              try (AsyncChunkUploader uploader = new AsyncChunkUploader(executor)) {
-                uploader.submitChunk(
-                    f1,
-                    1,
-                    "k-interrupt",
-                    () -> {
-                      started.countDown();
-                      unblock.await(5, TimeUnit.SECONDS);
-                    });
-                uploader.drainAndComplete(5000);
-              } catch (IOException e) {
-                if (e.getMessage().contains("Interrupted waiting for chunk upload")) {
-                  gotInterruptedIOException.set(true);
-                }
-              } catch (Exception ignored) {
-              }
-            });
+        new Thread(() -> {
+          try (AsyncChunkUploader uploader = new AsyncChunkUploader(executor)) {
+            uploader.submitChunk(
+                f1,
+                1,
+                "k-interrupt",
+                () -> {
+                  started.countDown();
+                  unblock.await(5, TimeUnit.SECONDS);
+                });
+            uploader.drainAndComplete(5000);
+          } catch (IOException e) {
+            if (e.getMessage().contains("Interrupted waiting for chunk upload")) {
+              gotInterruptedIOException.set(true);
+            }
+          } catch (Exception ignored) {
+          }
+        });
 
     drainThread.start();
     assertTrue(started.await(3, TimeUnit.SECONDS));
@@ -561,28 +558,27 @@ public class AsyncChunkUploaderTest {
     AtomicBoolean gotBackpressureInterruptedException = new AtomicBoolean(false);
 
     Thread submitThread =
-        new Thread(
-            () -> {
-              try (AsyncChunkUploader uploader = new AsyncChunkUploader(executor)) {
-                uploader.submitChunk(
-                    f1,
-                    1,
-                    "k1",
-                    () -> {
-                      f1Started.countDown();
-                      unblock.await(5, TimeUnit.SECONDS);
-                    });
-                uploader.submitChunk(f2, 1, "k2", () -> {});
-                // Third chunk triggers waitForInFlight() backpressure
-                uploader.submitChunk(f3, 1, "k3", () -> {});
-              } catch (IOException e) {
-                if (e.getMessage().contains("Interrupted")
-                    && e.getMessage().contains("in-flight chunk upload")) {
-                  gotBackpressureInterruptedException.set(true);
-                }
-              } catch (Exception ignored) {
-              }
-            });
+        new Thread(() -> {
+          try (AsyncChunkUploader uploader = new AsyncChunkUploader(executor)) {
+            uploader.submitChunk(
+                f1,
+                1,
+                "k1",
+                () -> {
+                  f1Started.countDown();
+                  unblock.await(5, TimeUnit.SECONDS);
+                });
+            uploader.submitChunk(f2, 1, "k2", () -> {});
+            // Third chunk triggers waitForInFlight() backpressure
+            uploader.submitChunk(f3, 1, "k3", () -> {});
+          } catch (IOException e) {
+            if (e.getMessage().contains("Interrupted")
+                && e.getMessage().contains("in-flight chunk upload")) {
+              gotBackpressureInterruptedException.set(true);
+            }
+          } catch (Exception ignored) {
+          }
+        });
 
     submitThread.start();
     assertTrue(f1Started.await(3, TimeUnit.SECONDS));
