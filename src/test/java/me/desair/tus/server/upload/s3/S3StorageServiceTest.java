@@ -53,6 +53,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import me.desair.tus.server.checksum.ChecksumAlgorithm;
 import me.desair.tus.server.checksum.ChecksumKey;
 import me.desair.tus.server.exception.MaxAppendSizeExceededException;
+import me.desair.tus.server.exception.MaxUploadLengthExceededException;
 import me.desair.tus.server.exception.MinAppendSizeNotMetException;
 import me.desair.tus.server.exception.MinUploadLengthNotReachedException;
 import me.desair.tus.server.exception.UploadNotFoundException;
@@ -3508,6 +3509,51 @@ public class S3StorageServiceTest {
     assertNotNull(created.getExpirationTimestamp());
     assertEquals(Long.valueOf(2L), created.getOffset());
     assertEquals(1, created.getUploadPartKeys().size());
+  }
+
+  @Test
+  public void testAppendDeferredUploadExceedsMaxUploadSizeAcrossPatchesThrows() throws Exception {
+    UploadInfo info = new UploadInfo();
+    UploadId uploadId = new UploadId("s3-deferred-max");
+    info.setId(uploadId);
+    info.setOffset(60L);
+    String partKey1 = "metadata/" + uploadId + ".part.00001-00000001_60";
+    info.setUploadPartKeys(new ArrayList<>(Collections.singletonList(partKey1)));
+
+    when(minioClient.getObject(any(GetObjectArgs.class)))
+        .thenAnswer(
+            invocation -> {
+              GetObjectArgs args = invocation.getArgument(0);
+              if (args.object().equals(partKey1)) {
+                return mockGetObjectResponse(new byte[60]);
+              }
+              return mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes());
+            });
+
+    storageService.setMaxUploadSize(100L);
+    MaxUploadLengthExceededException ex =
+        assertThrows(
+            MaxUploadLengthExceededException.class,
+            () -> storageService.append(info, new ByteArrayInputStream(new byte[50])));
+    assertTrue(ex.getMessage().contains("100"));
+  }
+
+  @Test
+  public void testAppendDeferredUploadAlreadyAtMaxUploadSizeThrows() throws Exception {
+    UploadInfo info = new UploadInfo();
+    UploadId uploadId = new UploadId("s3-deferred-full");
+    info.setId(uploadId);
+    info.setOffset(100L);
+
+    when(minioClient.getObject(any(GetObjectArgs.class)))
+        .thenReturn(mockGetObjectResponse(UploadInfoJsonSerializer.serialize(info).getBytes()));
+
+    storageService.setMaxUploadSize(100L);
+    MaxUploadLengthExceededException ex =
+        assertThrows(
+            MaxUploadLengthExceededException.class,
+            () -> storageService.append(info, new ByteArrayInputStream(new byte[10])));
+    assertTrue(ex.getMessage().contains("100"));
   }
 
   private GetObjectResponse mockGetObjectResponse(byte[] bytes) {
