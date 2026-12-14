@@ -592,4 +592,69 @@ public class RufhAppendValidatorTest {
             () -> validator.validate(HttpMethod.PATCH, overflowReq, storageService, "owner"));
     assertNotNull(ex.getMessage());
   }
+
+  @Test
+  public void testDeferredIncompleteAppendExceedsMaxUploadSizeThrows() throws Exception {
+    MockHttpServletRequest req = new MockHttpServletRequest();
+    req.setRequestURI("/files/deferred");
+    req.addHeader(HttpHeader.CONTENT_TYPE, HttpHeader.CONTENT_TYPE_PARTIAL_UPLOAD);
+    req.addHeader(HttpHeader.UPLOAD_OFFSET, "60");
+    req.addHeader(HttpHeader.UPLOAD_COMPLETE, "?0");
+    req.setContent(new byte[50]);
+
+    UploadInfo info = new UploadInfo();
+    info.setOffset(60L);
+    when(storageService.getUploadInfo("/files/deferred", "owner")).thenReturn(info);
+    when(storageService.getMaxUploadSize()).thenReturn(100L);
+
+    MaxUploadLengthExceededException ex =
+        assertThrows(
+            MaxUploadLengthExceededException.class,
+            () -> validator.validate(HttpMethod.PATCH, req, storageService, "owner"));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void testDeferredIncompleteAppendWithinMaxUploadSizeIgnoresMinSize() throws Exception {
+    MockHttpServletRequest req = new MockHttpServletRequest();
+    req.setRequestURI("/files/deferred");
+    req.addHeader(HttpHeader.CONTENT_TYPE, HttpHeader.CONTENT_TYPE_PARTIAL_UPLOAD);
+    req.addHeader(HttpHeader.UPLOAD_OFFSET, "10");
+    req.addHeader(HttpHeader.UPLOAD_COMPLETE, "?0");
+    req.setContent(new byte[10]);
+
+    UploadInfo info = new UploadInfo();
+    info.setOffset(10L);
+    when(storageService.getUploadInfo("/files/deferred", "owner")).thenReturn(info);
+    when(storageService.getMaxUploadSize()).thenReturn(100L);
+    when(storageService.getMinSize()).thenReturn(50L);
+
+    // KISS: verifying incomplete deferred append does not trigger total upload minSize rejection
+    validator.validate(HttpMethod.PATCH, req, storageService, "owner");
+  }
+
+  @Test
+  public void testDeferredIncompleteAppendOverflowContentLengthThrows() throws Exception {
+    MockHttpServletRequest overflowReq =
+        new MockHttpServletRequest() {
+          @Override
+          public long getContentLengthLong() {
+            return Long.MAX_VALUE;
+          }
+        };
+    overflowReq.setRequestURI("/files/deferred");
+    overflowReq.addHeader(HttpHeader.CONTENT_TYPE, HttpHeader.CONTENT_TYPE_PARTIAL_UPLOAD);
+    overflowReq.addHeader(HttpHeader.UPLOAD_OFFSET, "10");
+    overflowReq.addHeader(HttpHeader.UPLOAD_COMPLETE, "?0");
+
+    UploadInfo info = new UploadInfo();
+    info.setOffset(10L);
+    when(storageService.getUploadInfo("/files/deferred", "owner")).thenReturn(info);
+
+    MaxUploadLengthExceededException ex =
+        assertThrows(
+            MaxUploadLengthExceededException.class,
+            () -> validator.validate(HttpMethod.PATCH, overflowReq, storageService, "owner"));
+    assertNotNull(ex.getMessage());
+  }
 }
