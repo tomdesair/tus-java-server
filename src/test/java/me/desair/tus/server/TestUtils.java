@@ -14,6 +14,12 @@ import org.testcontainers.containers.GenericContainer;
  */
 public final class TestUtils {
 
+  // Use an explicit non-us-east-1 region because MinIO Java SDK 9.0.4 unconditionally sends a
+  // <CreateBucketConfiguration><LocationConstraint> XML body on makeBucket, which strict S3
+  // servers (including recent RustFS releases) reject with InvalidLocationConstraint for
+  // us-east-1. Non-us-east-1 regions require that LocationConstraint per the S3 specification.
+  private static final String RUSTFS_TEST_REGION = "eu-west-1";
+
   private TestUtils() {
     // Utility class
   }
@@ -104,7 +110,8 @@ public final class TestUtils {
     return new GenericContainer<>("rustfs/rustfs:latest")
         .withExposedPorts(9000)
         .withEnv("RUSTFS_ACCESS_KEY", "rustfsadmin")
-        .withEnv("RUSTFS_SECRET_KEY", "rustfsadmin");
+        .withEnv("RUSTFS_SECRET_KEY", "rustfsadmin")
+        .withEnv("RUSTFS_REGION", RUSTFS_TEST_REGION);
   }
 
   /**
@@ -125,7 +132,11 @@ public final class TestUtils {
    */
   public static MinioClient createMinioClient(GenericContainer<?> s3Container) {
     String s3Url = getS3Endpoint(s3Container);
-    return MinioClient.builder().endpoint(s3Url).credentials("rustfsadmin", "rustfsadmin").build();
+    return MinioClient.builder()
+        .endpoint(s3Url)
+        .region(RUSTFS_TEST_REGION)
+        .credentials("rustfsadmin", "rustfsadmin")
+        .build();
   }
 
   /**
