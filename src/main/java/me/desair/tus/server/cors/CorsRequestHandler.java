@@ -29,9 +29,10 @@ public class CorsRequestHandler implements RequestHandler {
       // JavaScript clients
       servletResponse.setHeader(
           "Access-Control-Expose-Headers",
-          "Upload-Offset, Upload-Length, Upload-Metadata, Upload-Expires, Upload-Concat, "
-              + "Upload-Complete, Upload-Draft, Upload-Limit, Content-Digest, Repr-Digest, "
-              + "Tus-Resumable, Tus-Version, Tus-Max-Size, Tus-Extension, Tus-Checksum-Algorithm, Location");
+          "Upload-Offset, Upload-Length, Upload-Metadata, Upload-Expires, Upload-Concat,"
+              + " Upload-Complete, Upload-Draft, Upload-Limit, Content-Digest, Repr-Digest,"
+              + " Tus-Resumable, Tus-Version, Tus-Max-Size, Tus-Extension, Tus-Checksum-Algorithm,"
+              + " Location");
 
       // Check if it's a preflight request
       String accessControlRequestMethod = servletRequest.getHeader("Access-Control-Request-Method");
@@ -41,10 +42,10 @@ public class CorsRequestHandler implements RequestHandler {
         // Allow Tus 1.0.0, IETF RUFH, and RFC 9530 request headers across CORS
         servletResponse.setHeader(
             "Access-Control-Allow-Headers",
-            "Origin, X-Requested-With, Content-Type, Upload-Length, Upload-Offset, Upload-Metadata, "
-                + "Upload-Expires, Upload-Checksum, Upload-Concat, Upload-Defer-Length, "
-                + "Upload-Complete, Upload-Draft, Upload-Limit, Content-Digest, Repr-Digest, "
-                + "Want-Content-Digest, Want-Repr-Digest, Tus-Resumable, X-HTTP-Method-Override");
+            "Origin, X-Requested-With, Content-Type, Upload-Length, Upload-Offset, Upload-Metadata,"
+                + " Upload-Expires, Upload-Checksum, Upload-Concat, Upload-Defer-Length,"
+                + " Upload-Complete, Upload-Draft, Upload-Limit, Content-Digest, Repr-Digest,"
+                + " Want-Content-Digest, Want-Repr-Digest, Tus-Resumable, X-HTTP-Method-Override");
         servletResponse.setHeader("Access-Control-Max-Age", "86400");
       }
     }

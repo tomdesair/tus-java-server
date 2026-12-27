@@ -212,10 +212,9 @@ public class RufhProtocolAppendTest {
     assertThat(
         errResponse.getContentAsString(),
         is(
-            "{\"type\":\"https://iana.org/assignments/http-problem-types#completed-upload\","
-                + "\"title\":\"Upload Completed\","
-                + "\"status\":400,"
-                + "\"detail\":\"The upload resource is already completed and cannot be modified\"}"));
+            "{\"type\":\"https://iana.org/assignments/http-problem-types#completed-upload\",\"title\":\"Upload"
+                + " Completed\",\"status\":400,\"detail\":\"The upload resource is already"
+                + " completed and cannot be modified\"}"));
   }
 
   /**

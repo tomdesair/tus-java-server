@@ -12,8 +12,8 @@ repos:
   - repo: local
     hooks:
       - id: maven-fmt
-        name: Maven Java Formatter
-        entry: mvn -P codestyle com.spotify.fmt:fmt-maven-plugin:format
+        name: Maven Java Formatter (Spotless)
+        entry: mvn -P codestyle com.diffplug.spotless:spotless-maven-plugin:apply
         language: system
         files: \.java$
         pass_filenames: false

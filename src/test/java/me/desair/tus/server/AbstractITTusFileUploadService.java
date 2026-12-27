@@ -1846,15 +1846,14 @@ public abstract class AbstractITTusFileUploadService {
     bgRequest.addHeader(HttpHeader.TUS_RESUMABLE, "1.0.0");
 
     Thread bgThread =
-        new Thread(
-            () -> {
-              try {
-                MockHttpServletResponse bgResponse = new MockHttpServletResponse();
-                tusFileUploadService.process(bgRequest, bgResponse, OWNER_KEY);
-              } catch (Exception e) {
-                bgException.set(e);
-              }
-            });
+        new Thread(() -> {
+          try {
+            MockHttpServletResponse bgResponse = new MockHttpServletResponse();
+            tusFileUploadService.process(bgRequest, bgResponse, OWNER_KEY);
+          } catch (Exception e) {
+            bgException.set(e);
+          }
+        });
     bgThread.start();
 
     // Wait for the background thread to read all 100 bytes and enter blocking wait
@@ -2288,12 +2287,11 @@ public abstract class AbstractITTusFileUploadService {
     AtomicReference<UploadInfo> completedUploadInfo = new AtomicReference<>();
     AtomicReference<TusFileUploadService> callbackService = new AtomicReference<>();
 
-    tusFileUploadService.withUploadCompletionListener(
-        (uploadInfo, service) -> {
-          listenerCallCount.incrementAndGet();
-          completedUploadInfo.set(uploadInfo);
-          callbackService.set(service);
-        });
+    tusFileUploadService.withUploadCompletionListener((uploadInfo, service) -> {
+      listenerCallCount.incrementAndGet();
+      completedUploadInfo.set(uploadInfo);
+      callbackService.set(service);
+    });
 
     String uploadContent = "1234567890";
 
@@ -2367,12 +2365,11 @@ public abstract class AbstractITTusFileUploadService {
     AtomicReference<UploadInfo> completedUploadInfo = new AtomicReference<>();
     AtomicReference<TusFileUploadService> callbackService = new AtomicReference<>();
 
-    tusFileUploadService.withUploadCompletionListener(
-        (uploadInfo, service) -> {
-          listenerCallCount.incrementAndGet();
-          completedUploadInfo.set(uploadInfo);
-          callbackService.set(service);
-        });
+    tusFileUploadService.withUploadCompletionListener((uploadInfo, service) -> {
+      listenerCallCount.incrementAndGet();
+      completedUploadInfo.set(uploadInfo);
+      callbackService.set(service);
+    });
 
     String uploadContent = "creation-with-upload-payload";
 
@@ -2504,11 +2501,10 @@ public abstract class AbstractITTusFileUploadService {
     // 3. Register listener and execute final concatenation
     AtomicInteger listenerCallCount = new AtomicInteger(0);
     AtomicReference<UploadInfo> completedUploadInfo = new AtomicReference<>();
-    tusFileUploadService.withUploadCompletionListener(
-        (uploadInfo, service) -> {
-          listenerCallCount.incrementAndGet();
-          completedUploadInfo.set(uploadInfo);
-        });
+    tusFileUploadService.withUploadCompletionListener((uploadInfo, service) -> {
+      listenerCallCount.incrementAndGet();
+      completedUploadInfo.set(uploadInfo);
+    });
 
     reset();
     servletRequest.setMethod("POST");

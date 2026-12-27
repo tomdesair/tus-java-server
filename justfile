@@ -122,8 +122,8 @@ fmt mode='apply' quiet='':
     set -euo pipefail
     mvn_q="{{ quiet }}"
     case "{{ mode }}" in
-        apply) {{ mvn }} ${mvn_q} -P codestyle com.spotify.fmt:fmt-maven-plugin:format ;;
-        check) {{ mvn }} ${mvn_q} -P codestyle com.spotify.fmt:fmt-maven-plugin:check ;;
+        apply) {{ mvn }} ${mvn_q} -P codestyle com.diffplug.spotless:spotless-maven-plugin:apply ;;
+        check) {{ mvn }} ${mvn_q} -P codestyle com.diffplug.spotless:spotless-maven-plugin:check ;;
         *)
             echo "Unknown fmt mode '{{ mode }}'. Expected: apply or check." >&2
             exit 1

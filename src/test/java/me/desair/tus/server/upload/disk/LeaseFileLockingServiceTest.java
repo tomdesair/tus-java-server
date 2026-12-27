@@ -382,25 +382,24 @@ public class LeaseFileLockingServiceTest {
     java.util.concurrent.CountDownLatch startLatch = new java.util.concurrent.CountDownLatch(1);
 
     for (int i = 0; i < threadCount; i++) {
-      tasks.add(
-          () -> {
-            try {
-              // Wait until all threads are ready to maximize concurrent contention
-              startLatch.await();
-              UploadLock lock = lockingService.lockUploadByUri(uri);
-              if (lock != null) {
-                successCount.incrementAndGet();
-                // Retain active lock handle until all tasks in the pool have completed,
-                // preventing trailing threads from acquiring after a premature close.
-                acquiredLocks.add(lock);
-                return true;
-              }
-            } catch (UploadAlreadyLockedException e) {
-              // Losing contenders must catch UploadAlreadyLockedException
-              lockedExceptionCount.incrementAndGet();
-            }
-            return false;
-          });
+      tasks.add(() -> {
+        try {
+          // Wait until all threads are ready to maximize concurrent contention
+          startLatch.await();
+          UploadLock lock = lockingService.lockUploadByUri(uri);
+          if (lock != null) {
+            successCount.incrementAndGet();
+            // Retain active lock handle until all tasks in the pool have completed,
+            // preventing trailing threads from acquiring after a premature close.
+            acquiredLocks.add(lock);
+            return true;
+          }
+        } catch (UploadAlreadyLockedException e) {
+          // Losing contenders must catch UploadAlreadyLockedException
+          lockedExceptionCount.incrementAndGet();
+        }
+        return false;
+      });
     }
 
     // Release all 20 threads simultaneously
@@ -450,26 +449,25 @@ public class LeaseFileLockingServiceTest {
     List<Throwable> unexpectedErrors = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     for (int i = 0; i < threadCount; i++) {
-      tasks.add(
-          () -> {
-            try {
-              // Wait until all 10 threads are primed
-              startLatch.await();
-              UploadLock lock = lockingService.lockUploadByUri(uri);
-              if (lock != null) {
-                successCount.incrementAndGet();
-                // Retain active lock handle until all tasks in the pool have completed,
-                // preventing trailing threads from acquiring after a premature close.
-                acquiredLocks.add(lock);
-                return true;
-              }
-            } catch (UploadAlreadyLockedException e) {
-              lockedExceptionCount.incrementAndGet();
-            } catch (Throwable t) {
-              unexpectedErrors.add(t);
-            }
-            return false;
-          });
+      tasks.add(() -> {
+        try {
+          // Wait until all 10 threads are primed
+          startLatch.await();
+          UploadLock lock = lockingService.lockUploadByUri(uri);
+          if (lock != null) {
+            successCount.incrementAndGet();
+            // Retain active lock handle until all tasks in the pool have completed,
+            // preventing trailing threads from acquiring after a premature close.
+            acquiredLocks.add(lock);
+            return true;
+          }
+        } catch (UploadAlreadyLockedException e) {
+          lockedExceptionCount.incrementAndGet();
+        } catch (Throwable t) {
+          unexpectedErrors.add(t);
+        }
+        return false;
+      });
     }
 
     // Release all 10 threads simultaneously to race for eviction and acquisition
@@ -518,21 +516,20 @@ public class LeaseFileLockingServiceTest {
       java.util.concurrent.CountDownLatch startLatch = new java.util.concurrent.CountDownLatch(1);
 
       for (int i = 0; i < threadCount; i++) {
-        tasks.add(
-            () -> {
-              try {
-                startLatch.await();
-                UploadLock lock = lockingService.lockUploadByUri(uri);
-                if (lock != null) {
-                  successCount.incrementAndGet();
-                  acquiredLocks.add(lock);
-                  return true;
-                }
-              } catch (UploadAlreadyLockedException e) {
-                lockedExceptionCount.incrementAndGet();
-              }
-              return false;
-            });
+        tasks.add(() -> {
+          try {
+            startLatch.await();
+            UploadLock lock = lockingService.lockUploadByUri(uri);
+            if (lock != null) {
+              successCount.incrementAndGet();
+              acquiredLocks.add(lock);
+              return true;
+            }
+          } catch (UploadAlreadyLockedException e) {
+            lockedExceptionCount.incrementAndGet();
+          }
+          return false;
+        });
       }
 
       startLatch.countDown();

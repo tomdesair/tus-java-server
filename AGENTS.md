@@ -98,11 +98,12 @@ When running builds, tests, or coverage checks via Maven:
 ### 12. Mandatory Javadocs & Code Formatting
 - Always write thorough Javadoc comments for all new and modified public/protected classes, interfaces, and methods.
 - Always remove unused imports across all modified and newly created Java source files.
-- The project enforces Google Java Style with a maximum line length limit of 100 characters via `com.spotify.fmt:fmt-maven-plugin`. Ensure inline comments and code lines are formatted smoothly without awkward manual line breaks or single orphan words on trailing lines.
+- The project enforces Google Java Style 2.0 (`google-java-format` 2.0.0) with a maximum line length limit of 100 characters via `com.diffplug.spotless:spotless-maven-plugin`. Ensure inline comments and code lines are formatted smoothly without awkward manual line breaks or single orphan words on trailing lines.
 - Run code formatting before committing:
   ```bash
-  mvn -P codestyle com.spotify.fmt:fmt-maven-plugin:format -q
+  mvn -P codestyle com.diffplug.spotless:spotless-maven-plugin:apply -q
   ```
+  (or `just fmt -q`)
 
 ### 13. String Comparisons & Avoiding Deprecated StringUtils
 - Do not use deprecated `StringUtils` comparison methods such as `StringUtils.equals(...)` or `StringUtils.equalsIgnoreCase(...)`.

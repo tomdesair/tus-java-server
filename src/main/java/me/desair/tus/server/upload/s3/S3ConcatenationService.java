@@ -274,7 +274,8 @@ public class S3ConcatenationService extends AbstractConcatenationService {
       // This ensures concatenated uploads always succeed even if server-side copy is denied.
       s3ComposeHelper.setComposeSupported(false);
       log.warn(
-          "Server-side S3 composition failed for target key {}; falling back to streaming re-upload: {}",
+          "Server-side S3 composition failed for target key {}; falling back to streaming"
+              + " re-upload: {}",
           targetKey,
           e.getMessage());
       mergeUsingStreamingReupload(targetKey, partialUploads, totalLength);

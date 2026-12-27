@@ -35,6 +35,9 @@ See [docs/UPGRADING.md](docs/UPGRADING.md) for details and code examples.
 - **Multi-backend upload deduplication**: extended `withUploadDeduplication(true)` to S3 and Azure Blob storage with automatic reference tracking and index cleanup. See [docs/DEDUPLICATION.md](docs/DEDUPLICATION.md).
 - **`NoOpUploadLockingService`**: zero-overhead `UploadLockingService` implementation for custom or single-threaded setups.
 
+### Changed
+- **Code style tooling**: migrated from `fmt-maven-plugin` (`google-java-format` `1.37.0`) to `spotless-maven-plugin` (`3.12.0`) with Google Java Style 2.0 (`google-java-format` `2.0.0`), removed legacy `checkstyle.xml`, added `.git-blame-ignore-revs`, and documented IDE setup in [CONTRIBUTING.md](CONTRIBUTING.md#code-style).
+
 ### Fixed
 - **Interrupted upload streams**: skip checksum verification and preserve declared `Upload-Length` when an in-flight stream is interrupted during lock contention resolution.
 - **Thread-local cache consistency**: evict cached `UploadInfo` entries on lock acquisition and after storage write errors so `ThreadLocalCachedStorageAndLockingService` never serves stale offsets or metadata.
@@ -47,6 +50,7 @@ See [docs/UPGRADING.md](docs/UPGRADING.md) for details and code examples.
 - **`UploadStorageService.cleanupExpiredUploads(UploadLockingService)`**: deprecated in favor of the zero-argument `cleanupExpiredUploads()`.
 
 ### Security
+- **Cross-tenant lock contention isolation**: verify upload ownership in `TusFileUploadService.acquireUploadLock` before triggering lock release or returning `423 Locked`, preventing another tenant from interrupting an active upload stream or probing locked uploads.
 - **Deferred upload size limit enforcement**: enforce cumulative `maxUploadSize` on deferred-length and chunked `POST`/`PATCH` requests across Tus 1.0.0, IETF RUFH, S3, and Azure Blob storage to prevent multi-PATCH quota bypasses.
 - **Concatenation size and nesting protection**: enforce `maxUploadSize` with overflow-safe summation on concatenated uploads and reject nested `UploadType.CONCATENATED` parts in `PartialUploadsExistValidator` and `AbstractConcatenationService` to prevent size limit bypasses and exponential amplification attacks.
 - **Checksum deduplication integrity**: prevent partial chunk `Upload-Checksum` digests on multi-chunk uploads from being persisted as whole-file checksums or poisoning cross-upload deduplication, and verify byte-length equality before linking duplicate uploads.

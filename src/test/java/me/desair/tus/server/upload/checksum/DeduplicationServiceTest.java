@@ -506,13 +506,12 @@ public class DeduplicationServiceTest {
     UploadLock mockLock1 = mock(UploadLock.class);
     UploadLock mockLock2 = mock(UploadLock.class);
     when(lockingService.lockUpload(parent1))
-        .thenAnswer(
-            invocation -> {
-              // Concurrently, parent1 was replaced with parent2
-              index.deleteIndex(checksumKey);
-              index.tryRegisterParent(checksumKey, parent2);
-              return mockLock1;
-            });
+        .thenAnswer(invocation -> {
+          // Concurrently, parent1 was replaced with parent2
+          index.deleteIndex(checksumKey);
+          index.tryRegisterParent(checksumKey, parent2);
+          return mockLock1;
+        });
     when(lockingService.lockUpload(parent2)).thenReturn(mockLock2);
 
     UploadId child = new UploadId("child-upload");
@@ -638,12 +637,11 @@ public class DeduplicationServiceTest {
 
     UploadLock mockLock1 = mock(UploadLock.class);
     when(lockingService.lockUpload(parent1))
-        .thenAnswer(
-            invocation -> {
-              // Concurrently, index was cleared
-              index.deleteIndex(checksumKey);
-              return mockLock1;
-            });
+        .thenAnswer(invocation -> {
+          // Concurrently, index was cleared
+          index.deleteIndex(checksumKey);
+          return mockLock1;
+        });
 
     UploadId newParent = new UploadId("new-parent");
     UploadInfo newParentInfo = createUploadInfo(newParent, checksumKey);

@@ -14,7 +14,7 @@ permissions:
 on:
   push:
     branches: ["master"]
-    paths: ["**.java", ".github/workflows/build.yml", "pom.xml"]
+    paths: ["**.java", ".github/workflows/codestyle.yml", "pom.xml"]
   pull_request:
     branches: ["master"]
   workflow_dispatch:
@@ -33,4 +33,4 @@ jobs:
           distribution: "temurin"
           cache: maven
       - name: Check codestyle with Maven
-        run: mvn -P codestyle com.spotify.fmt:fmt-maven-plugin:check
+        run: mvn -P codestyle com.diffplug.spotless:spotless-maven-plugin:check

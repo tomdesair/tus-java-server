@@ -281,7 +281,8 @@ public class S3ServerSideComposeHelper implements Closeable {
         asyncClient.createMultipartUpload(createArgs).join();
     String uploadId = createResponse.result().uploadId();
     log.info(
-        "Started server-side multipart copy upload (ID: {}) for target {} in bucket {} with {} parts",
+        "Started server-side multipart copy upload (ID: {}) for target {} in bucket {} with {}"
+            + " parts",
         uploadId,
         targetKey,
         bucket,
@@ -364,7 +365,8 @@ public class S3ServerSideComposeHelper implements Closeable {
               .build();
       asyncClient.completeMultipartUpload(completeArgs).join();
       log.info(
-          "Successfully completed server-side multipart copy upload (ID: {}) for target {} in bucket {}",
+          "Successfully completed server-side multipart copy upload (ID: {}) for target {} in"
+              + " bucket {}",
           uploadId,
           targetKey,
           bucket);

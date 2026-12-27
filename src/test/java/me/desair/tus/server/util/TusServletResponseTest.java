@@ -48,14 +48,13 @@ public class TusServletResponseTest {
         is("" + DATE_FORMAT.parse("2018-01-03 22:38:14").getTime()));
     List<String> responseDateHeaders =
         servletResponse.getHeaders("TEST").stream()
-            .map(
-                s -> {
-                  try {
-                    return "" + mockDateFormat.parse(s).getTime();
-                  } catch (ParseException e) {
-                    return "" + new Date().getTime();
-                  }
-                })
+            .map(s -> {
+              try {
+                return "" + mockDateFormat.parse(s).getTime();
+              } catch (ParseException e) {
+                return "" + new Date().getTime();
+              }
+            })
             .collect(Collectors.toList());
     assertThat(
         responseDateHeaders, contains("" + DATE_FORMAT.parse("2018-01-03 22:38:14").getTime()));
@@ -71,14 +70,13 @@ public class TusServletResponseTest {
         is("" + DATE_FORMAT.parse("2018-01-03 22:34:12").getTime()));
     List<String> responseDateHeaders =
         servletResponse.getHeaders("TEST").stream()
-            .map(
-                s -> {
-                  try {
-                    return "" + mockDateFormat.parse(s).getTime();
-                  } catch (ParseException e) {
-                    return "" + new Date().getTime();
-                  }
-                })
+            .map(s -> {
+              try {
+                return "" + mockDateFormat.parse(s).getTime();
+              } catch (ParseException e) {
+                return "" + new Date().getTime();
+              }
+            })
             .collect(Collectors.toList());
     assertThat(
         responseDateHeaders,

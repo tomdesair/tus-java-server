@@ -75,46 +75,40 @@ public class S3LockingServiceTest {
     s3StorageMap.clear();
 
     Mockito.when(minioClient.putObject(Mockito.any(PutObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              PutObjectArgs args = invocation.getArgument(0);
-              var headers = args.extraHeaders();
-              try (InputStream stream = args.stream()) {
-                byte[] bytes = stream.readAllBytes();
-                synchronized (s3StorageMap) {
-                  if (headers != null
-                      && "*".equals(headers.getFirst("If-None-Match"))
-                      && s3StorageMap.containsKey(args.object())) {
-                    ErrorResponse errorResponse = Mockito.mock(ErrorResponse.class);
-                    Mockito.when(errorResponse.code()).thenReturn("PreconditionFailed");
-                    throw new ErrorResponseException(errorResponse, null, "PreconditionFailed");
-                  }
-                  s3StorageMap.put(args.object(), bytes);
-                }
+        .thenAnswer(invocation -> {
+          PutObjectArgs args = invocation.getArgument(0);
+          var headers = args.extraHeaders();
+          try (InputStream stream = args.stream()) {
+            byte[] bytes = stream.readAllBytes();
+            synchronized (s3StorageMap) {
+              if (headers != null
+                  && "*".equals(headers.getFirst("If-None-Match"))
+                  && s3StorageMap.containsKey(args.object())) {
+                ErrorResponse errorResponse = Mockito.mock(ErrorResponse.class);
+                Mockito.when(errorResponse.code()).thenReturn("PreconditionFailed");
+                throw new ErrorResponseException(errorResponse, null, "PreconditionFailed");
               }
-              return null;
-            });
+              s3StorageMap.put(args.object(), bytes);
+            }
+          }
+          return null;
+        });
 
     Mockito.when(minioClient.getObject(Mockito.any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation -> {
-              GetObjectArgs args = invocation.getArgument(0);
-              byte[] bytes;
-              synchronized (s3StorageMap) {
-                bytes = s3StorageMap.get(args.object());
-              }
-              if (bytes == null) {
-                ErrorResponse errorResponse = Mockito.mock(ErrorResponse.class);
-                Mockito.when(errorResponse.code()).thenReturn("NoSuchKey");
-                throw new ErrorResponseException(errorResponse, null, "NoSuchKey");
-              }
-              return new GetObjectResponse(
-                  null,
-                  "test-bucket",
-                  "eu-central-1",
-                  args.object(),
-                  new ByteArrayInputStream(bytes));
-            });
+        .thenAnswer(invocation -> {
+          GetObjectArgs args = invocation.getArgument(0);
+          byte[] bytes;
+          synchronized (s3StorageMap) {
+            bytes = s3StorageMap.get(args.object());
+          }
+          if (bytes == null) {
+            ErrorResponse errorResponse = Mockito.mock(ErrorResponse.class);
+            Mockito.when(errorResponse.code()).thenReturn("NoSuchKey");
+            throw new ErrorResponseException(errorResponse, null, "NoSuchKey");
+          }
+          return new GetObjectResponse(
+              null, "test-bucket", "eu-central-1", args.object(), new ByteArrayInputStream(bytes));
+        });
 
     Mockito.doAnswer(
             invocation -> {
@@ -218,14 +212,13 @@ public class S3LockingServiceTest {
     String lockJson = "{\"holderId\":\"h1\",\"expiresAt\":" + futureExpiry + "}";
 
     Mockito.when(minioClient.getObject(Mockito.any(GetObjectArgs.class)))
-        .thenAnswer(
-            invocation ->
-                new GetObjectResponse(
-                    null,
-                    "test-bucket",
-                    "eu-central-1",
-                    "tus-locks/24249a5b.lock",
-                    new ByteArrayInputStream(lockJson.getBytes(StandardCharsets.UTF_8))));
+        .thenAnswer(invocation ->
+            new GetObjectResponse(
+                null,
+                "test-bucket",
+                "eu-central-1",
+                "tus-locks/24249a5b.lock",
+                new ByteArrayInputStream(lockJson.getBytes(StandardCharsets.UTF_8))));
 
     assertTrue(lockingService.isLocked(uploadId));
   }
@@ -726,21 +719,20 @@ public class S3LockingServiceTest {
     CountDownLatch startLatch = new CountDownLatch(1);
 
     for (int i = 0; i < threadCount; i++) {
-      tasks.add(
-          () -> {
-            try {
-              startLatch.await();
-              UploadLock lock = lockingService.lockUploadByUri(uri);
-              if (lock != null) {
-                successCount.incrementAndGet();
-                acquiredLocks.add(lock);
-                return true;
-              }
-            } catch (UploadAlreadyLockedException e) {
-              lockedExceptionCount.incrementAndGet();
-            }
-            return false;
-          });
+      tasks.add(() -> {
+        try {
+          startLatch.await();
+          UploadLock lock = lockingService.lockUploadByUri(uri);
+          if (lock != null) {
+            successCount.incrementAndGet();
+            acquiredLocks.add(lock);
+            return true;
+          }
+        } catch (UploadAlreadyLockedException e) {
+          lockedExceptionCount.incrementAndGet();
+        }
+        return false;
+      });
     }
 
     startLatch.countDown();
@@ -784,21 +776,20 @@ public class S3LockingServiceTest {
     CountDownLatch startLatch = new CountDownLatch(1);
 
     for (int i = 0; i < threadCount; i++) {
-      tasks.add(
-          () -> {
-            try {
-              startLatch.await();
-              UploadLock lock = lockingService.lockUploadByUri(uri);
-              if (lock != null) {
-                successCount.incrementAndGet();
-                acquiredLocks.add(lock);
-                return true;
-              }
-            } catch (UploadAlreadyLockedException e) {
-              lockedExceptionCount.incrementAndGet();
-            }
-            return false;
-          });
+      tasks.add(() -> {
+        try {
+          startLatch.await();
+          UploadLock lock = lockingService.lockUploadByUri(uri);
+          if (lock != null) {
+            successCount.incrementAndGet();
+            acquiredLocks.add(lock);
+            return true;
+          }
+        } catch (UploadAlreadyLockedException e) {
+          lockedExceptionCount.incrementAndGet();
+        }
+        return false;
+      });
     }
 
     startLatch.countDown();
@@ -1246,19 +1237,17 @@ public class S3LockingServiceTest {
         new ErrorResponseException(notImplResponse, null, "NotImplemented");
 
     Mockito.doThrow(notImplEx)
-        .doAnswer(
-            invocation -> {
-              PutObjectArgs args = invocation.getArgument(0);
-              try (InputStream stream = args.stream()) {
-                s3StorageMap.put(args.object(), stream.readAllBytes());
-              }
-              return null;
-            })
+        .doAnswer(invocation -> {
+          PutObjectArgs args = invocation.getArgument(0);
+          try (InputStream stream = args.stream()) {
+            s3StorageMap.put(args.object(), stream.readAllBytes());
+          }
+          return null;
+        })
         .when(minioClient)
         .putObject(
-            Mockito.argThat(
-                (PutObjectArgs args) ->
-                    args != null && args.object().equals("locks/" + uploadId + ".mutex")));
+            Mockito.argThat((PutObjectArgs args) ->
+                args != null && args.object().equals("locks/" + uploadId + ".mutex")));
 
     boolean evicted = lockingService.evictExpiredLock(uploadId);
     assertTrue(evicted);
@@ -1285,9 +1274,8 @@ public class S3LockingServiceTest {
     Mockito.doThrow(new RuntimeException("Disk full"))
         .when(minioClient)
         .putObject(
-            Mockito.argThat(
-                (PutObjectArgs args) ->
-                    args != null && args.object().equals("locks/" + uploadId + ".mutex")));
+            Mockito.argThat((PutObjectArgs args) ->
+                args != null && args.object().equals("locks/" + uploadId + ".mutex")));
 
     boolean evicted = lockingService.evictExpiredLock(uploadId);
     assertFalse(evicted);
@@ -1321,21 +1309,20 @@ public class S3LockingServiceTest {
     CountDownLatch startLatch = new CountDownLatch(1);
 
     for (int i = 0; i < threadCount; i++) {
-      tasks.add(
-          () -> {
-            try {
-              startLatch.await();
-              UploadLock lock = lockingService.lockUploadByUri(uri);
-              if (lock != null) {
-                successCount.incrementAndGet();
-                acquiredLocks.add(lock);
-                return true;
-              }
-            } catch (UploadAlreadyLockedException e) {
-              lockedExceptionCount.incrementAndGet();
-            }
-            return false;
-          });
+      tasks.add(() -> {
+        try {
+          startLatch.await();
+          UploadLock lock = lockingService.lockUploadByUri(uri);
+          if (lock != null) {
+            successCount.incrementAndGet();
+            acquiredLocks.add(lock);
+            return true;
+          }
+        } catch (UploadAlreadyLockedException e) {
+          lockedExceptionCount.incrementAndGet();
+        }
+        return false;
+      });
     }
 
     startLatch.countDown();

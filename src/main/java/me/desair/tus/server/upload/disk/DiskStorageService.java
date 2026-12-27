@@ -284,7 +284,8 @@ public class DiskStorageService extends AbstractDiskBasedService implements Uplo
         info = UploadInfoJsonSerializer.deserialize(path);
       } catch (Exception e) {
         log.debug(
-            "Unable to deserialize upload info as JSON from {}, falling back to Java deserialization: {}",
+            "Unable to deserialize upload info as JSON from {}, falling back to Java"
+                + " deserialization: {}",
             path,
             e.getMessage());
         info = null;
