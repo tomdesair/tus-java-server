@@ -233,12 +233,12 @@ public class RufhAppendValidator implements RequestValidator {
       }
     }
 
-    // Enforce global min/max size constraints once an append either declares Upload-Length or
-    // finalizes a deferred upload via Upload-Complete: ?1 with known Content-Length
+    // Enforce global maxUploadSize across all deferred appends (including Upload-Complete: ?0)
+    // to prevent multi-PATCH quota bypasses, and enforce minSize once final length is known.
     Long effectiveLength;
     if (providedLength != null) {
       effectiveLength = providedLength;
-    } else if (Boolean.TRUE.equals(uploadComplete) && contentLength >= 0) {
+    } else if (contentLength >= 0) {
       // Guard against 64-bit signed integer overflow before computing
       // currentOffset + contentLength.
       if (contentLength > Long.MAX_VALUE - currentOffset) {
@@ -263,8 +263,9 @@ public class RufhAppendValidator implements RequestValidator {
               + ")");
     }
 
+    boolean enforceMinSize = providedLength != null || Boolean.TRUE.equals(uploadComplete);
     Long minSize = uploadStorageService.getMinSize();
-    if (minSize != null && minSize > 0 && effectiveLength < minSize) {
+    if (enforceMinSize && minSize != null && minSize > 0 && effectiveLength < minSize) {
       throw new MinUploadLengthNotReachedException(
           "The requested upload length ("
               + effectiveLength

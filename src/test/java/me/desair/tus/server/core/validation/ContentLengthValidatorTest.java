@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import me.desair.tus.server.HttpHeader;
 import me.desair.tus.server.HttpMethod;
 import me.desair.tus.server.exception.InvalidContentLengthException;
+import me.desair.tus.server.exception.MaxUploadLengthExceededException;
 import me.desair.tus.server.upload.UploadInfo;
 import me.desair.tus.server.upload.UploadStorageService;
 import org.junit.Before;
@@ -236,6 +237,71 @@ public class ContentLengthValidatorTest {
     servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, 5L);
 
     // KISS: verifying deferred-length upload passes cleanly without throwing
+    validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null);
+  }
+
+  @Test
+  public void validateDeferredUploadExceedsMaxUploadSizeThrows() throws Exception {
+    UploadInfo info = new UploadInfo();
+    info.setOffset(60L);
+    when(uploadStorageService.getUploadInfo(nullable(String.class), nullable(String.class)))
+        .thenReturn(info);
+    when(uploadStorageService.getMaxUploadSize()).thenReturn(100L);
+
+    servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, 50L);
+
+    MaxUploadLengthExceededException ex =
+        assertThrows(
+            MaxUploadLengthExceededException.class,
+            () -> validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void validateDeferredUploadOffsetExceedsMaxUploadSizeThrows() throws Exception {
+    UploadInfo info = new UploadInfo();
+    info.setOffset(120L);
+    when(uploadStorageService.getUploadInfo(nullable(String.class), nullable(String.class)))
+        .thenReturn(info);
+    when(uploadStorageService.getMaxUploadSize()).thenReturn(100L);
+
+    servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, 0L);
+
+    MaxUploadLengthExceededException ex =
+        assertThrows(
+            MaxUploadLengthExceededException.class,
+            () -> validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void validateDeferredUploadOverflowExceedsMaxUploadSizeThrows() throws Exception {
+    UploadInfo info = new UploadInfo();
+    info.setOffset(60L);
+    when(uploadStorageService.getUploadInfo(nullable(String.class), nullable(String.class)))
+        .thenReturn(info);
+    when(uploadStorageService.getMaxUploadSize()).thenReturn(100L);
+
+    servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, Long.MAX_VALUE);
+
+    MaxUploadLengthExceededException ex =
+        assertThrows(
+            MaxUploadLengthExceededException.class,
+            () -> validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null));
+    assertNotNull(ex.getMessage());
+  }
+
+  @Test
+  public void validateDeferredUploadWithinMaxUploadSizePasses() throws Exception {
+    UploadInfo info = new UploadInfo();
+    info.setOffset(60L);
+    when(uploadStorageService.getUploadInfo(nullable(String.class), nullable(String.class)))
+        .thenReturn(info);
+    when(uploadStorageService.getMaxUploadSize()).thenReturn(100L);
+
+    servletRequest.addHeader(HttpHeader.CONTENT_LENGTH, 40L);
+
+    // KISS: verifying deferred-length PATCH reaching exact maxUploadSize passes cleanly
     validator.validate(HttpMethod.PATCH, servletRequest, uploadStorageService, null);
   }
 

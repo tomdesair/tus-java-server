@@ -6,6 +6,7 @@ import me.desair.tus.server.HttpHeader;
 import me.desair.tus.server.HttpMethod;
 import me.desair.tus.server.RequestValidator;
 import me.desair.tus.server.exception.InvalidContentLengthException;
+import me.desair.tus.server.exception.MaxUploadLengthExceededException;
 import me.desair.tus.server.exception.TusException;
 import me.desair.tus.server.upload.UploadInfo;
 import me.desair.tus.server.upload.UploadStorageService;
@@ -32,9 +33,12 @@ public class ContentLengthValidator implements RequestValidator {
     }
 
     UploadInfo uploadInfo = uploadStorageService.getUploadInfo(request.getRequestURI(), ownerKey);
+    if (contentLength == null || uploadInfo == null) {
+      return;
+    }
 
-    if (contentLength != null && uploadInfo != null && uploadInfo.hasLength()) {
-      long currentOffset = uploadInfo.getOffset();
+    long currentOffset = uploadInfo.getOffset();
+    if (uploadInfo.hasLength()) {
       long declaredLength = uploadInfo.getLength();
       // Compare against remaining capacity (declaredLength - currentOffset) instead of computing
       // currentOffset + contentLength, preventing 64-bit signed integer overflow bypasses when
@@ -51,6 +55,16 @@ public class ContentLengthValidator implements RequestValidator {
                 + " exceeds the declared upload length "
                 + declaredLength);
       }
+      return;
+    }
+
+    long maxUploadSize = uploadStorageService.getMaxUploadSize();
+    // Security (CWE-770): Enforce cumulative maxUploadSize on deferred-length PATCH requests
+    // using overflow-safe subtraction so multi-PATCH uploads cannot exceed the configured cap.
+    if (maxUploadSize > 0
+        && (currentOffset > maxUploadSize || contentLength > maxUploadSize - currentOffset)) {
+      throw new MaxUploadLengthExceededException(
+          "The upload length exceeds the maximum allowed size of " + maxUploadSize);
     }
   }
 

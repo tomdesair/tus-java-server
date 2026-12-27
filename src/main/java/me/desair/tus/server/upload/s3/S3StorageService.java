@@ -482,7 +482,7 @@ public class S3StorageService extends AbstractUploadStorageService {
     // content, or to requests completing the upload by including the Upload-Complete: ?1 header
     // field."
     if (appendResult.readException == null
-        && appendResult.maxAppendSizeException == null
+        && appendResult.sizeLimitException == null
         && minAppendSize != null
         && !isCompletingOrEmpty
         && requestPayloadAppended < minAppendSize) {
@@ -527,8 +527,8 @@ public class S3StorageService extends AbstractUploadStorageService {
     if (appendResult.readException != null) {
       throw appendResult.readException;
     }
-    if (appendResult.maxAppendSizeException != null) {
-      throw appendResult.maxAppendSizeException;
+    if (appendResult.sizeLimitException != null) {
+      throw appendResult.sizeLimitException;
     }
 
     // Step 6: If all expected bytes are uploaded, compose all part chunks into final S3 object
@@ -1030,6 +1030,7 @@ public class S3StorageService extends AbstractUploadStorageService {
     int nextPartNumber = allPartKeys.size() + 1;
 
     long optimalPartSize = calcOptimalPartSize(info.getLength());
+    long effectiveMaxUpload = getMaxUploadSize();
     byte[] buffer = new byte[8192];
     long totalBytesAppended = 0;
     long confirmedBytesAppended = 0;
@@ -1040,7 +1041,7 @@ public class S3StorageService extends AbstractUploadStorageService {
     long baseOffset = currentOffsetBeforeStream - preparedStream.prependedBytes;
 
     boolean streamFinished = false;
-    MaxAppendSizeExceededException maxAppendSizeException = null;
+    TusException sizeLimitException = null;
     IOException readException = null;
 
     List<String> plannedPartKeys = new ArrayList<>();
@@ -1063,9 +1064,21 @@ public class S3StorageService extends AbstractUploadStorageService {
               long requestBytesSoFar =
                   (totalBytesAppended + bytesRead) - preparedStream.prependedBytes;
               if (maxAppendSize != null && requestBytesSoFar > maxAppendSize) {
-                maxAppendSizeException =
+                sizeLimitException =
                     new MaxAppendSizeExceededException(
                         "Append payload exceeded limit of " + maxAppendSize);
+                streamFinished = true;
+                break;
+              }
+              // Security (CWE-770): Enforce cumulative maxUploadSize across multi-PATCH
+              // deferred-length and chunked uploads so total stored bytes cannot exceed the limit.
+              if (effectiveMaxUpload > 0
+                  && requestBytesSoFar > 0
+                  && (currentOffsetBeforeStream >= effectiveMaxUpload
+                      || requestBytesSoFar > effectiveMaxUpload - currentOffsetBeforeStream)) {
+                sizeLimitException =
+                    new MaxUploadLengthExceededException(
+                        "Upload length exceeds max limit of " + effectiveMaxUpload);
                 streamFinished = true;
                 break;
               }
@@ -1088,7 +1101,7 @@ public class S3StorageService extends AbstractUploadStorageService {
 
           // Validate remaining part capacity before allocating next S3 part number
           if (allPartKeys.size() + plannedPartKeys.size() >= MAX_PARTS_PER_UPLOAD) {
-            maxAppendSizeException =
+            sizeLimitException =
                 new MaxAppendSizeExceededException(
                     "Upload has reached the maximum allowed S3 limit of "
                         + MAX_PARTS_PER_UPLOAD
@@ -1115,7 +1128,7 @@ public class S3StorageService extends AbstractUploadStorageService {
           boolean isCleanFinished =
               streamFinished
                   && readException == null
-                  && maxAppendSizeException == null
+                  && sizeLimitException == null
                   && !preparedStream.isInterrupted();
           boolean isFullSingleChunk =
               isFirstChunk
@@ -1135,7 +1148,7 @@ public class S3StorageService extends AbstractUploadStorageService {
           long currentTotalOffset = baseOffset + totalBytesAppended;
           boolean isUploadComplete =
               readException == null
-                  && maxAppendSizeException == null
+                  && sizeLimitException == null
                   && info.getLength() != null
                   && currentTotalOffset >= info.getLength();
 
@@ -1205,8 +1218,7 @@ public class S3StorageService extends AbstractUploadStorageService {
       }
     }
 
-    return new AppendResult(
-        confirmedBytesAppended, allPartKeys, readException, maxAppendSizeException);
+    return new AppendResult(confirmedBytesAppended, allPartKeys, readException, sizeLimitException);
   }
 
   private long drainConfirmedParts(
@@ -1603,17 +1615,17 @@ public class S3StorageService extends AbstractUploadStorageService {
     final long confirmedBytesAppended;
     final List<String> allPartKeys;
     final IOException readException;
-    final MaxAppendSizeExceededException maxAppendSizeException;
+    final TusException sizeLimitException;
 
     AppendResult(
         long confirmedBytesAppended,
         List<String> allPartKeys,
         IOException readException,
-        MaxAppendSizeExceededException maxAppendSizeException) {
+        TusException sizeLimitException) {
       this.confirmedBytesAppended = confirmedBytesAppended;
       this.allPartKeys = allPartKeys;
       this.readException = readException;
-      this.maxAppendSizeException = maxAppendSizeException;
+      this.sizeLimitException = sizeLimitException;
     }
   }
 

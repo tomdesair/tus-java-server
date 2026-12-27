@@ -32,6 +32,7 @@ import java.util.Objects;
 import java.util.UUID;
 import me.desair.tus.server.checksum.ChecksumKey;
 import me.desair.tus.server.exception.MaxAppendSizeExceededException;
+import me.desair.tus.server.exception.MaxUploadLengthExceededException;
 import me.desair.tus.server.exception.MinAppendSizeNotMetException;
 import me.desair.tus.server.exception.TusException;
 import me.desair.tus.server.exception.UploadNotFoundException;
@@ -235,7 +236,8 @@ public class AzureBlobStorageService extends AbstractUploadStorageService {
 
     // 3. Auto-calibrate optimal chunk buffer size (4 MB floor up to 4000 MiB limit based on length)
     long optimalBlockSize = calcOptimalBlockSize(upload.getLength());
-    Long effectiveMaxAppendSize = getMaxAppendSize();
+    Long explicitMaxAppendSize = this.maxAppendSize;
+    long effectiveMaxUploadSize = getMaxUploadSize();
 
     long initialOffset = upload.getOffset();
     int initialBlockCount = blockIds.size();
@@ -256,11 +258,24 @@ public class AzureBlobStorageService extends AbstractUploadStorageService {
         boolean handedOff = false;
         try {
           long maxBytesToRead = optimalBlockSize;
-          if (effectiveMaxAppendSize != null) {
+          if (explicitMaxAppendSize != null) {
             // Read at most 1 byte beyond the remaining allowed append size so oversized streams
             // are interrupted immediately without buffering large amounts of excess data to disk.
-            long remainingAllowed = Math.max(0L, effectiveMaxAppendSize - totalAppended);
-            maxBytesToRead = Math.min(optimalBlockSize, remainingAllowed + 1L);
+            long remainingAllowed = Math.max(0L, explicitMaxAppendSize - totalAppended);
+            if (remainingAllowed < maxBytesToRead) {
+              maxBytesToRead = remainingAllowed + 1L;
+            }
+          }
+          long remainingUpload = Long.MAX_VALUE;
+          if (effectiveMaxUploadSize > 0) {
+            remainingUpload =
+                initialOffset >= effectiveMaxUploadSize
+                        || totalAppended >= effectiveMaxUploadSize - initialOffset
+                    ? 0L
+                    : effectiveMaxUploadSize - initialOffset - totalAppended;
+            if (remainingUpload < maxBytesToRead) {
+              maxBytesToRead = remainingUpload + 1L;
+            }
           }
 
           chunkFile = Files.createTempFile(tempBufferDir, "tus-azure-chunk-", ".tmp").toFile();
@@ -276,10 +291,13 @@ public class AzureBlobStorageService extends AbstractUploadStorageService {
             break;
           }
 
-          // Validate append size against effectiveMaxAppendSize. If exceeded, throws
-          // MaxAppendSizeExceededException, which is caught below as pendingTusException to stop
-          // reading while still committing any previously staged blocks without data loss.
-          validateMaxAppendSize(totalAppended + chunkSize, effectiveMaxAppendSize);
+          // Validate explicit per-request append limit first, then cumulative maxUploadSize
+          // (CWE-770) so deferred-length multi-PATCH and chunked uploads cannot exceed the cap.
+          validateMaxAppendSize(totalAppended + chunkSize, explicitMaxAppendSize);
+          if (effectiveMaxUploadSize > 0 && chunkSize > remainingUpload) {
+            throw new MaxUploadLengthExceededException(
+                "Upload length exceeds maximum allowed size of " + effectiveMaxUploadSize);
+          }
 
           int plannedIndex = blockIds.size() + plannedBlockIds.size();
           // Validate chunk against remaining block budget

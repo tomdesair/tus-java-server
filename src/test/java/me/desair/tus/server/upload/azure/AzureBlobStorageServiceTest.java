@@ -4,16 +4,19 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.azure.core.http.HttpClient;
 import com.azure.storage.blob.BlobContainerClient;
 import com.azure.storage.blob.BlobContainerClientBuilder;
 import java.io.ByteArrayInputStream;
@@ -24,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
@@ -31,6 +35,7 @@ import java.util.concurrent.RejectedExecutionHandler;
 import java.util.concurrent.ThreadPoolExecutor;
 import me.desair.tus.server.checksum.ChecksumAlgorithm;
 import me.desair.tus.server.exception.MaxAppendSizeExceededException;
+import me.desair.tus.server.exception.MaxUploadLengthExceededException;
 import me.desair.tus.server.upload.TimeBasedUploadIdFactory;
 import me.desair.tus.server.upload.UploadId;
 import me.desair.tus.server.upload.UploadInfo;
@@ -475,5 +480,51 @@ public class AzureBlobStorageServiceTest {
 
     spyService.close();
     verify(mockConcat).close();
+  }
+
+  @Test
+  public void testAppendDeferredUploadExceedsMaxUploadSizeAcrossPatchesThrows() throws Exception {
+    HttpClient mockHttpClient = mock(HttpClient.class);
+    BlobContainerClient isolatedClient =
+        new BlobContainerClientBuilder()
+            .endpoint("https://dummyaccount.blob.core.windows.net")
+            .containerName("dummy-container")
+            .httpClient(mockHttpClient)
+            .buildClient();
+
+    try (AzureBlobStorageService mockedService = new AzureBlobStorageService(isolatedClient)) {
+      mockedService.setMaxUploadSize(100L);
+
+      UploadInfo info = new UploadInfo();
+      info.setId(new UploadId("az-deferred-max"));
+      info.setOffset(60L);
+      info.setUploadPartKeys(Collections.singletonList("blk-000000-00000001"));
+
+      MaxUploadLengthExceededException ex =
+          assertThrows(
+              MaxUploadLengthExceededException.class,
+              () -> mockedService.append(info, new ByteArrayInputStream(new byte[50])));
+      assertTrue(ex.getMessage().contains("100"));
+
+      UploadInfo fullInfo = new UploadInfo();
+      fullInfo.setId(new UploadId("az-deferred-full"));
+      fullInfo.setOffset(100L);
+      fullInfo.setUploadPartKeys(Collections.singletonList("blk-000000-00000001"));
+
+      MaxUploadLengthExceededException fullEx =
+          assertThrows(
+              MaxUploadLengthExceededException.class,
+              () -> mockedService.append(fullInfo, new ByteArrayInputStream(new byte[10])));
+      assertTrue(fullEx.getMessage().contains("100"));
+
+      mockedService.setMaxAppendSize(30L);
+      MaxAppendSizeExceededException appendEx =
+          assertThrows(
+              MaxAppendSizeExceededException.class,
+              () -> mockedService.append(info, new ByteArrayInputStream(new byte[40])));
+      assertTrue(appendEx.getMessage().contains("30"));
+
+      verify(mockHttpClient, never()).send(any());
+    }
   }
 }
