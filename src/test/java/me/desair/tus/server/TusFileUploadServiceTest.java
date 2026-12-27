@@ -1251,4 +1251,143 @@ public class TusFileUploadServiceTest {
     verify(storage2).close();
     verify(locking2).close();
   }
+
+  @Test
+  public void testProcessHeadDoesNotInterruptAnotherOwnersActiveUpload() throws Exception {
+    UUID uuid = UUID.randomUUID();
+    UploadId uploadId = new UploadId(uuid);
+    String uploadUri = "/files/upload/" + uuid;
+
+    UploadLockingService mockLockingService = mock(UploadLockingService.class);
+    when(mockLockingService.lockUploadByUri(uploadUri))
+        .thenThrow(new UploadAlreadyLockedException("Locked"));
+
+    UploadStorageService mockStorageService = mock(UploadStorageService.class);
+    UploadInfo ownerAInfo = new UploadInfo();
+    ownerAInfo.setId(uploadId);
+    ownerAInfo.setOwnerKey("owner-a");
+    when(mockStorageService.getUploadInfo(uploadId)).thenReturn(ownerAInfo);
+
+    TusFileUploadService service =
+        new TusFileUploadService()
+            .withUploadUri("/files/upload")
+            .withUploadStorageService(mockStorageService)
+            .withUploadLockingService(mockLockingService);
+
+    MockHttpServletRequest request = new MockHttpServletRequest("HEAD", uploadUri);
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    service.process(request, response, "owner-b");
+
+    assertEquals(HttpServletResponse.SC_NOT_FOUND, response.getStatus());
+    verify(mockLockingService, never()).requestLockRelease(anyString());
+    verify(mockLockingService, times(1)).lockUploadByUri(uploadUri);
+  }
+
+  @Test
+  public void testProcessDeleteDoesNotInterruptAnotherOwnersActiveUploadWithThreadLocalCache()
+      throws Exception {
+    UUID uuid = UUID.randomUUID();
+    UploadId uploadId = new UploadId(uuid);
+    String uploadUri = "/files/upload/" + uuid;
+
+    UploadLockingService mockLockingService = mock(UploadLockingService.class);
+    when(mockLockingService.lockUploadByUri(uploadUri))
+        .thenThrow(new UploadAlreadyLockedException("Locked"));
+
+    UploadStorageService mockStorageService = mock(UploadStorageService.class);
+    UploadInfo ownerAInfo = new UploadInfo();
+    ownerAInfo.setId(uploadId);
+    ownerAInfo.setOwnerKey("owner-a");
+    when(mockStorageService.getUploadInfo(uploadId)).thenReturn(ownerAInfo);
+
+    TusFileUploadService service =
+        new TusFileUploadService()
+            .withUploadUri("/files/upload")
+            .withThreadLocalCache(true)
+            .withUploadStorageService(mockStorageService)
+            .withUploadLockingService(mockLockingService);
+
+    MockHttpServletRequest request = new MockHttpServletRequest("DELETE", uploadUri);
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    service.process(request, response, null);
+
+    assertEquals(HttpServletResponse.SC_NOT_FOUND, response.getStatus());
+    verify(mockLockingService, never()).requestLockRelease(anyString());
+    verify(mockLockingService, times(1)).lockUploadByUri(uploadUri);
+  }
+
+  @Test
+  public void testProcessPatchReturnsNotFoundInsteadOfLockedForAnotherOwner() throws Exception {
+    UUID uuid = UUID.randomUUID();
+    UploadId uploadId = new UploadId(uuid);
+    String uploadUri = "/files/upload/" + uuid;
+
+    UploadLockingService mockLockingService = mock(UploadLockingService.class);
+    when(mockLockingService.lockUploadByUri(uploadUri))
+        .thenThrow(new UploadAlreadyLockedException("Locked"));
+
+    UploadStorageService mockStorageService = mock(UploadStorageService.class);
+    UploadInfo ownerAInfo = new UploadInfo();
+    ownerAInfo.setId(uploadId);
+    ownerAInfo.setOwnerKey("owner-a");
+    when(mockStorageService.getUploadInfo(uploadId)).thenReturn(ownerAInfo);
+
+    TusFileUploadService service =
+        new TusFileUploadService()
+            .withUploadUri("/files/upload")
+            .withUploadStorageService(mockStorageService)
+            .withUploadLockingService(mockLockingService);
+
+    MockHttpServletRequest request = new MockHttpServletRequest("PATCH", uploadUri);
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    service.process(request, response, "owner-b");
+
+    assertEquals(HttpServletResponse.SC_NOT_FOUND, response.getStatus());
+    verify(mockLockingService, never()).requestLockRelease(anyString());
+    verify(mockLockingService, times(1)).lockUploadByUri(uploadUri);
+  }
+
+  @Test
+  public void testAcquireUploadLockAllowsSameOwnerAndMissingMetadataContention() throws Exception {
+    UUID sameOwnerUuid = UUID.randomUUID();
+    UploadId sameOwnerId = new UploadId(sameOwnerUuid);
+    String sameOwnerUri = "/files/upload/" + sameOwnerUuid;
+
+    UUID missingUuid = UUID.randomUUID();
+    UploadId missingId = new UploadId(missingUuid);
+    String missingUri = "/files/upload/" + missingUuid;
+
+    UploadLockingService mockLockingService = mock(UploadLockingService.class);
+    UploadLock mockLock = mock(UploadLock.class);
+    when(mockLockingService.lockUploadByUri(sameOwnerUri))
+        .thenThrow(new UploadAlreadyLockedException("Locked"))
+        .thenReturn(mockLock);
+    when(mockLockingService.lockUploadByUri(missingUri))
+        .thenThrow(new UploadAlreadyLockedException("Locked"))
+        .thenReturn(mockLock);
+
+    UploadStorageService mockStorageService = mock(UploadStorageService.class);
+    UploadInfo ownerAInfo = new UploadInfo();
+    ownerAInfo.setId(sameOwnerId);
+    ownerAInfo.setOwnerKey("owner-a");
+    when(mockStorageService.getUploadInfo(sameOwnerId)).thenReturn(ownerAInfo);
+    when(mockStorageService.getUploadInfo(missingId)).thenReturn(null);
+
+    TusFileUploadService service =
+        new TusFileUploadService()
+            .withUploadUri("/files/upload")
+            .withUploadStorageService(mockStorageService)
+            .withUploadLockingService(mockLockingService);
+
+    UploadLock sameOwnerLock = service.acquireUploadLock(HttpMethod.HEAD, sameOwnerUri, "owner-a");
+    assertEquals(mockLock, sameOwnerLock);
+    verify(mockLockingService, times(1)).requestLockRelease(sameOwnerUri);
+
+    UploadLock missingLock = service.acquireUploadLock(HttpMethod.HEAD, missingUri, "owner-a");
+    assertEquals(mockLock, missingLock);
+    verify(mockLockingService, times(1)).requestLockRelease(missingUri);
+  }
 }
