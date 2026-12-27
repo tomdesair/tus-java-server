@@ -25,6 +25,7 @@ import me.desair.tus.server.creationwithupload.CreationWithUploadExtension;
 import me.desair.tus.server.digest.HttpDigestsExtension;
 import me.desair.tus.server.download.DownloadExtension;
 import me.desair.tus.server.exception.TusException;
+import me.desair.tus.server.exception.UploadNotFoundException;
 import me.desair.tus.server.expiration.ExpirationExtension;
 import me.desair.tus.server.rufh.ResumableUploadsForHttpProtocol;
 import me.desair.tus.server.rufh.util.RufhInterimResponseUtil;
@@ -648,7 +649,7 @@ public class TusFileUploadService implements Closeable {
     UploadInfo processedUploadInfo = null;
     boolean wasInProgress = true;
 
-    try (UploadLock lock = acquireUploadLock(method, request.getRequestURI())) {
+    try (UploadLock lock = acquireUploadLock(method, request.getRequestURI(), ownerKey)) {
       // Evaluate initial progress state safely under the acquired upload lock
       // to avoid uncoordinated disk I/O or race conditions with concurrent requests.
       wasInProgress = checkWasInProgress(request, ownerKey);
@@ -672,7 +673,20 @@ public class TusFileUploadService implements Closeable {
     return processedUploadInfo;
   }
 
+  /**
+   * Acquires an upload lock for the given request URI, retrying contended HEAD/DELETE requests.
+   * Delegates to {@link #acquireUploadLock(HttpMethod, String, String)} with a {@code null} owner.
+   */
   protected UploadLock acquireUploadLock(HttpMethod method, String requestUri)
+      throws TusException, IOException {
+    return acquireUploadLock(method, requestUri, null);
+  }
+
+  /**
+   * Acquires an upload lock for {@code requestUri}, verifying {@code ownerKey} ownership on initial
+   * contention before emitting lock release signals or exposing lock status.
+   */
+  protected UploadLock acquireUploadLock(HttpMethod method, String requestUri, String ownerKey)
       throws TusException, IOException {
     UploadLock lock = null;
     int retries = 0;
@@ -684,6 +698,13 @@ public class TusFileUploadService implements Closeable {
         lock = uploadLockingService.lockUploadByUri(requestUri);
         break;
       } catch (TusException e) {
+        // Security (CWE-284/CWE-639): Verify upload ownership on initial contention before
+        // triggering requestLockRelease() or returning 423 Locked. Without this check, another
+        // tenant sending HEAD or DELETE could forcibly interrupt the owner's active upload stream
+        // and emit cross-node .stop signals, or probe active uploads via a 423/404 status oracle.
+        if (retries == 0 && isOwnedByDifferentOwner(requestUri, ownerKey)) {
+          throw new UploadNotFoundException("The requested upload could not be found.");
+        }
         if (HttpMethod.HEAD.equals(method) || HttpMethod.DELETE.equals(method)) {
           // Throttled contention signal: write stop signal on initial contention (retries == 0)
           // and every 12th iteration (~2400ms) rather than every 200ms to avoid write storms on
@@ -710,6 +731,22 @@ public class TusFileUploadService implements Closeable {
       lock = uploadLockingService.lockUploadByUri(requestUri);
     }
     return lock;
+  }
+
+  /**
+   * Checks whether an upload at {@code requestUri} exists and belongs to a different owner than
+   * {@code ownerKey}. Reads directly from the unwrapped storage service so rejecting lock
+   * acquisition never populates the servlet thread's ThreadLocal cache with another tenant's
+   * metadata.
+   */
+  private boolean isOwnedByDifferentOwner(String requestUri, String ownerKey) throws IOException {
+    UploadId id = idFactory.readUploadId(requestUri);
+    if (id == null) {
+      return false;
+    }
+    UploadStorageService rawStorage = unwrapStorageService(this.uploadStorageService);
+    UploadInfo existing = rawStorage.getUploadInfo(id);
+    return existing != null && !Objects.equals(existing.getOwnerKey(), ownerKey);
   }
 
   /**
